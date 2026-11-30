@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = '7d1f319'; // runner: battle arena, desktop daily limit, re-synced views (desktop 1.1.16)
+const REQUIRED = '9469a99'; // runner: per-exam codes (exam + wrong-exam message), support message with account (desktop 1.1.17)
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
