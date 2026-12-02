@@ -176,7 +176,21 @@ print(f"supabase: {len(sb_names)} files | archived: {len(have)} "
 
 # A listing that silently returned nothing would present the whole archive as
 # missing. Refuse rather than re-copy tens of gigabytes.
-if len(missing) > MAX_NEW:
+#
+# ─── Backlog mode (ARCHIVE_BATCH) ──────────────────────────────────────────
+# From 2026-09-19 to 2026-12-02 every nightly run refused here: the backlog
+# grew past MAX_NEW and the job never copied a file again (~198k files, ~67 GB).
+# A manual run with ARCHIVE_BATCH=N works it down N files at a time. It still
+# refuses when any listing came back empty — the failure the ceiling guards
+# against — and it never deletes anything.
+BATCH = int(os.environ.get("ARCHIVE_BATCH", "0") or "0")
+if BATCH > 0 and len(missing) > MAX_NEW:
+    if not sb_names or not on_gcs or not on_r2:
+        print("REFUSING backlog batch: a listing came back empty.")
+        sys.exit(1)
+    print(f"BACKLOG MODE: copying {min(BATCH, len(missing))} of {len(missing)} this run.")
+    missing = missing[:BATCH]
+elif len(missing) > MAX_NEW:
     print(f"REFUSING: {len(missing)} files look missing, which is more than "
           f"ARCHIVE_MAX_NEW={MAX_NEW}. A listing probably failed — check the "
           f"gcs/r2 counts above before raising the ceiling.")

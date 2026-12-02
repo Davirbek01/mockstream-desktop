@@ -20,6 +20,11 @@ on:
   schedule:
     - cron: "30 20 * * *"   # 01:30 Tashkent, well before the nightly cleanup
   workflow_dispatch:
+    inputs:
+      batch:
+        description: "Backlog mode: copy at most this many files (empty = normal run)"
+        required: false
+        default: ""
 
 concurrency:
   group: archive-reports
@@ -48,4 +53,5 @@ jobs:
           ARCHIVE_LIST_TOKEN: ${{ secrets.ARCHIVE_LIST_TOKEN }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          ARCHIVE_BATCH: ${{ github.event.inputs.batch }}
         run: python tools/archive-reports/archive.py
