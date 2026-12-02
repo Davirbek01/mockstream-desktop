@@ -27,8 +27,15 @@ on:
         default: ""
 
 concurrency:
-  group: archive-reports
+  # Backlog batches get their own group: in a shared group the nightly run
+  # (which refuses while the backlog is big) would replace a queued batch and
+  # silently break the self-chain.
+  group: archive-reports-${{ github.event.inputs.batch != '' && 'backlog' || 'nightly' }}
   cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write   # backlog mode re-dispatches itself (workflow_dispatch is allowed from GITHUB_TOKEN)
 
 jobs:
   archive:
@@ -54,4 +61,23 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           ARCHIVE_BATCH: ${{ github.event.inputs.batch }}
-        run: python tools/archive-reports/archive.py
+        run: python tools/archive-reports/archive.py | tee archive.log
+
+      # Backlog mode chains itself on the SERVER: while more than the nightly
+      # ceiling is still missing, start the next batch on this same branch.
+      # Stops by itself once the remainder fits a normal nightly run.
+      - name: Next backlog batch
+        if: ${{ success() && github.event.inputs.batch != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          left=$(grep -o 'to copy: [0-9]*' archive.log | grep -o '[0-9]*' | head -1)
+          copied=$(grep -o 'archived [0-9]* new' archive.log | grep -o '[0-9]*' | head -1)
+          rem=$(( ${left:-0} - ${copied:-0} ))
+          echo "remaining after this batch: $rem"
+          if [ "$rem" -ge 5000 ]; then
+            gh workflow run archive-reports.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f batch="${{ github.event.inputs.batch }}"
+            echo "dispatched next batch"
+          else
+            echo "backlog done — the nightly run takes over"
+          fi
