@@ -23,6 +23,7 @@
 // ============================================================================
 import { app, ipcMain, type BrowserWindow } from 'electron'
 import electronUpdater from 'electron-updater'
+import { installUpdateNow } from './updater'
 
 const { autoUpdater } = electronUpdater
 
@@ -64,7 +65,7 @@ export function attachMigration(
         // Let the frame paint before the app goes away under the student.
         setTimeout(() => {
           try {
-            autoUpdater.quitAndInstall()
+            installUpdateNow()
           } catch (err) {
             started = false
             send('error', { message: (err as Error)?.message ?? 'Install failed.' })

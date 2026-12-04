@@ -22,10 +22,90 @@
 //     works while the app is still unsigned (a CA cert later just removes the
 //     SmartScreen prompt — it isn't required for the update mechanism).
 // ============================================================================
-import { app, ipcMain, Notification, type BrowserWindow } from 'electron'
+import { app, autoUpdater as nativeUpdater, ipcMain, Notification, type BrowserWindow } from 'electron'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import electronUpdater from 'electron-updater'
+import { spawn } from 'node:child_process'
 
 const { autoUpdater } = electronUpdater
+
+/** macOS: how long quitAndInstall() may take, AFTER Squirrel.Mac has staged
+ *  the update, before we finish the quit ourselves. Squirrel sometimes stages
+ *  the update but never completes the quit (owner, 2026-12-04: "Installing
+ *  update…" spun for an hour until a Force Quit, after which the new version
+ *  was there). */
+const MAC_QUIT_FALLBACK_MS = 25_000
+/** A fallback exit for the same version within this window means the update
+ *  did not take: do not auto-install it again at launch (no restart loop). */
+const FALLBACK_GUARD_MS = 10 * 60 * 1000
+
+/** Squirrel.Mac (Electron's native autoUpdater) has finished staging. Only then
+ *  is a hard exit safe: ShipIt swaps the bundle once we are gone. Before it, an
+ *  exit would kill the unzip/codesign check and relaunch the OLD version. */
+let macStaged = false
+if (process.platform === 'darwin') {
+  try {
+    nativeUpdater.on('update-downloaded', () => {
+      macStaged = true
+    })
+  } catch {
+    /* no native updater (unpacked) */
+  }
+}
+
+const guardFile = () => join(app.getPath('userData'), 'update-fallback.json')
+
+/** True when a fallback exit for `version` happened within FALLBACK_GUARD_MS. */
+export function recentFallbackFor(version: string): boolean {
+  try {
+    const g = JSON.parse(readFileSync(guardFile(), 'utf8')) as { version?: string; ts?: number }
+    return !!version && g.version === version && typeof g.ts === 'number' && Date.now() - g.ts < FALLBACK_GUARD_MS
+  } catch {
+    return false
+  }
+}
+
+/** quitAndInstall(), plus a macOS safety net: once Squirrel has staged the
+ *  update, if the app is still alive MAC_QUIT_FALLBACK_MS later, reopen it a
+ *  little after exiting (ShipIt swaps the bundle in between) and exit hard —
+ *  what the owner's Force Quit did. */
+export function installUpdateNow(version = ''): void {
+  autoUpdater.quitAndInstall()
+  if (process.platform !== 'darwin') return
+  const armFallback = () => {
+    setTimeout(() => {
+      try {
+        writeFileSync(guardFile(), JSON.stringify({ version, ts: Date.now() }))
+      } catch {
+        /* guard is best-effort */
+      }
+      try {
+        // …/Mock Stream.app/Contents/MacOS/Mock Stream → …/Mock Stream.app
+        const bundle = process.execPath.replace(/\/Contents\/MacOS\/[^/]+$/, '')
+        if (bundle.endsWith('.app')) {
+          // Path as a positional argument: no shell expansion of its characters.
+          const child = spawn('/bin/sh', ['-c', 'sleep 12; open "$1"', 'sh', bundle], {
+            detached: true,
+            stdio: 'ignore',
+          })
+          child.unref()
+        }
+      } catch {
+        /* reopening is a convenience; the update still lands on next launch */
+      }
+      app.exit(0)
+    }, MAC_QUIT_FALLBACK_MS)
+  }
+  if (macStaged) armFallback()
+  else {
+    try {
+      nativeUpdater.once('update-downloaded', armFallback)
+    } catch {
+      /* nothing to wait for */
+    }
+  }
+}
 
 const SIX_HOURS = 6 * 60 * 60 * 1000
 /** How long after launch an update still counts as "while starting up", and so
@@ -58,7 +138,7 @@ export function attachAutoUpdater(
   ipcMain.on('update:restart', () => {
     if (isExamActive()) return // never interrupt an exam; applies on next quit
     try {
-      autoUpdater.quitAndInstall()
+      installUpdateNow()
     } catch (err) {
       console.warn('[updater] quitAndInstall failed:', (err as Error)?.message ?? err)
     }
@@ -147,7 +227,7 @@ export function attachAutoUpdater(
       toRenderer('update:progress', { phase: 'installing', version })
       setTimeout(() => {
         try {
-          autoUpdater.quitAndInstall()
+          installUpdateNow(version)
         } catch (err) {
           console.warn('[updater] quitAndInstall failed:', (err as Error)?.message ?? err)
           // Fall back to the old path so the student still has a way through.
@@ -161,12 +241,19 @@ export function attachAutoUpdater(
   }
 
   autoUpdater.on('update-downloaded', (info) => {
-    // Found while starting up: apply it now, like a phone does.
+    // Found while starting up: apply it now, like a phone does — unless a
+    // forced macOS exit for this same version just happened (it did not take;
+    // installing again would loop). It still installs on the next normal quit.
+    if (recentFallbackFor(info?.version ?? '')) {
+      installAtLaunch = false
+      toRenderer('update:progress', { phase: 'idle' })
+      return
+    }
     if (mayInstallNow()) {
       toRenderer('update:progress', { phase: 'installing', version: info?.version ?? '' })
       setTimeout(() => {
         try {
-          autoUpdater.quitAndInstall()
+          installUpdateNow(info?.version ?? '')
         } catch (err) {
           console.warn('[updater] quitAndInstall failed:', (err as Error)?.message ?? err)
           toRenderer('update:progress', { phase: 'idle' })
