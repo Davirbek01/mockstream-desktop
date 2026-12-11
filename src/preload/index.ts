@@ -42,6 +42,10 @@ contextBridge.exposeInMainWorld('desktop', {
   get lockdownActive() {
     return lockdownActive
   },
+  /** Live flag (1.1.32): `lockdownActive` above is copied ONCE by contextBridge
+   *  (always false in the page), so a screen mounting after main's state push
+   *  — every exam/drill frame — reads the mirror through this function. */
+  isLockdownActive: () => lockdownActive,
   /** Running focus-loss count for the current exam (mirrored locally). */
   getFocusLossCount: () => focusLossCount,
   // Results mounted → main releases the kiosk (see lockdown.ts).
