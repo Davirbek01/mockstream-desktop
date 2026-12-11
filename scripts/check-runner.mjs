@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = '9b5d5fa'; // runner: Choose TWO, answer formats + hyphen, part limit, speaking server-first, map fallback (desktop 1.1.26)
+const REQUIRED = '047e2f8'; // runner: L/R submit never silent + plain keys, highlight drift, practice clock resume, map grid fit, in-app min-words notice (desktop 1.1.27)
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
