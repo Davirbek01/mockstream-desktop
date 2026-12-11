@@ -10,6 +10,7 @@ import { attachNotifications, type NotificationsController } from './notificatio
 import { attachAutoUpdater } from './updater'
 import { attachMigration } from './migrate'
 import { getMachineId } from './machineId'
+import { attachMsApi, isRunnerSender } from './msApi'
 import {
   applyBootIdentity,
   attachCentreIdentity,
@@ -326,6 +327,13 @@ ipcMain.handle('net:fetchText', async (_e, url: unknown): Promise<string | null>
     return null
   }
 })
+
+// "Admin bilan aloqa" + 🚩 Muammo: a fixed table of four Supabase endpoints (no
+// arbitrary URL), the signed screenshot upload, and a capture of the asking
+// window. Only the runner itself may call them: the main frame of a page on the
+// runner's own origin (not a sign-in page the window was sent to, not a
+// window.open child, not an iframe). See main/msApi.ts.
+attachMsApi(ipcMain, (e) => isRunnerSender(e, currentRunnerBaseUrl))
 
 // Hand a link to the OS browser. setWindowOpenHandler allows window.open, which
 // Electron answers with a bare BrowserWindow — no toolbar, no way back — so the

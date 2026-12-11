@@ -97,6 +97,23 @@ contextBridge.exposeInMainWorld('desktop', {
     return ipcRenderer.invoke('net:fetchText', url)
   },
 
+  // --- Support chat + 🚩 Muammo (main process, fixed allowlist) ---------
+  /** One call to a named Supabase endpoint ('support-chat', 'muammo-report',
+   *  'rpc:support_badge', 'rpc:my_muammo_list') with the user's own access
+   *  token. Main refuses any other target. Resolves {status, json}; status 0 =
+   *  network, 400 = refused. */
+  msApi(req: { target: string; body: Record<string, unknown>; token: string; client?: string }): Promise<{ status: number; json: unknown }> {
+    return ipcRenderer.invoke('ms:api', req)
+  },
+  /** PUT a JPEG data URL to the signed upload URL muammo-report returned. */
+  msShotUpload(req: { url: string; dataUrl: string }): Promise<{ status: number; json: unknown }> {
+    return ipcRenderer.invoke('ms:shotUpload', req)
+  },
+  /** A JPEG picture of this window (≤ 1280 px, ≤ 600 KB) as a data URL, or null. */
+  msCapture(): Promise<string | null> {
+    return ipcRenderer.invoke('ms:capture')
+  },
+
   // --- Auto-update bridge ------------------------------------------------
   /** Subscribe to "a new version finished downloading and is ready to install".
    *  The runner shows an "Update ready — Restart to update" banner. Returns an
