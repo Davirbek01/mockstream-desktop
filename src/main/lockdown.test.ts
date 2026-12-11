@@ -95,12 +95,12 @@ function fakeWindow(url: { current: string }) {
   win.isDestroyed = () => false
   const ipc = new EventEmitter() as EventEmitter & Record<string, unknown>
   ipc.handle = () => {}
-  return { win, ipc }
+  return { win, ipc, wc, own: { sender: wc } }
 }
 
 test('drill-started engages only on a practice route; exam-finished releases', () => {
   const url = { current: 'http://127.0.0.1:5123/practice/reading/7' }
-  const { win, ipc } = fakeWindow(url)
+  const { win, ipc, own } = fakeWindow(url)
   let engaged = 0
   let released = 0
   const c = attachLockdown(win as never, ipc as never, {
@@ -111,19 +111,19 @@ test('drill-started engages only on a practice route; exam-finished releases', (
   c.handleNavigation(url.current)
   expect(c.active).toBe(false)
   // A part chosen in-route → the runner's signal locks.
-  ipc.emit('lockdown:drill-started')
+  ipc.emit('lockdown:drill-started', own)
   expect(c.active).toBe(true)
   expect(engaged).toBe(1)
   // Review mounted → released.
-  ipc.emit('lockdown:exam-finished')
+  ipc.emit('lockdown:exam-finished', own)
   expect(c.active).toBe(false)
   expect(released).toBe(1)
   // The signal is ignored anywhere but a practice route.
   url.current = 'http://127.0.0.1:5123/results'
-  ipc.emit('lockdown:drill-started')
+  ipc.emit('lockdown:drill-started', own)
   expect(c.active).toBe(false)
   url.current = 'http://127.0.0.1:5123/'
-  ipc.emit('lockdown:drill-started')
+  ipc.emit('lockdown:drill-started', own)
   expect(c.active).toBe(false)
 })
 
@@ -140,4 +140,82 @@ test('a deep-linked drill locks on navigation and unlocks when leaving to the pa
   expect(c.active).toBe(true)
   c.handleNavigation('http://127.0.0.1:5123/full-mock?exam=cefr')
   expect(c.active).toBe(false)
+})
+
+// --- Hardening (1.1.32) -------------------------------------------------------
+
+test('lockdown signals from any other sender are ignored', () => {
+  const url = { current: 'http://127.0.0.1:5123/practice/reading/7' }
+  const { win, ipc, own } = fakeWindow(url)
+  const stranger = { sender: { getURL: () => 'https://accounts.google.com/' } }
+  const c = attachLockdown(win as never, ipc as never, { engageWindow: () => {}, releaseWindow: () => {} })
+  ipc.emit('lockdown:drill-started', stranger)
+  expect(c.active).toBe(false)
+  ipc.emit('lockdown:drill-started', own)
+  expect(c.active).toBe(true)
+  ipc.emit('lockdown:exam-finished', stranger)
+  expect(c.active).toBe(true)
+})
+
+test('an injected sender check (the runner check) decides', () => {
+  const url = { current: 'http://127.0.0.1:5123/practice/reading/7' }
+  const { win, ipc, own } = fakeWindow(url)
+  const c = attachLockdown(win as never, ipc as never, { engageWindow: () => {}, releaseWindow: () => {}, allowSender: () => false })
+  ipc.emit('lockdown:drill-started', own)
+  expect(c.active).toBe(false)
+})
+
+test('a renderer crash during a drill releases the kiosk, then reloads (no reload loop)', () => {
+  const url = { current: '' }
+  const { win, ipc, wc } = fakeWindow(url)
+  let released = 0
+  let reloads = 0
+  let t = 0
+  const c = attachLockdown(win as never, ipc as never, {
+    engageWindow: () => {}, releaseWindow: () => { released++ }, reloadWindow: () => { reloads++ }, now: () => t,
+  })
+  c.handleNavigation('http://127.0.0.1:5123/practice/writing/3?task=t11')
+  expect(c.active).toBe(true)
+  wc.emit('render-process-gone', {}, { reason: 'crashed' })
+  expect(c.active).toBe(false)
+  expect(released).toBe(1)
+  expect(reloads).toBe(1)
+  // a clean exit: released, not reloaded
+  c.handleNavigation('http://127.0.0.1:5123/speaking/9')
+  wc.emit('render-process-gone', {}, { reason: 'clean-exit' })
+  expect(c.active).toBe(false)
+  expect(reloads).toBe(1)
+  // crash loop: at most 3 reloads a minute
+  for (let i = 0; i < 5; i++) wc.emit('render-process-gone', {}, { reason: 'crashed' })
+  expect(reloads).toBe(3)
+  t = 61_000
+  wc.emit('render-process-gone', {}, { reason: 'oom' })
+  expect(reloads).toBe(4)
+})
+
+test('a hung page leaves kiosk; when it answers, the URL decides again', () => {
+  const url = { current: 'http://127.0.0.1:5123/reading/5' }
+  const { win, ipc } = fakeWindow(url)
+  const c = attachLockdown(win as never, ipc as never, { engageWindow: () => {}, releaseWindow: () => {} })
+  c.handleNavigation(url.current)
+  win.emit('unresponsive')
+  expect(c.active).toBe(false)
+  win.emit('responsive')
+  expect(c.active).toBe(true)
+})
+
+test('a fresh page load gets the current lockdown state pushed (badge matches kiosk)', () => {
+  const url = { current: '' }
+  const { win, ipc, wc } = fakeWindow(url)
+  const sent: unknown[] = []
+  wc.send = (ch: string, p: unknown) => { if (ch === 'lockdown:state') sent.push(p) }
+  const c = attachLockdown(win as never, ipc as never, { engageWindow: () => {}, releaseWindow: () => {} })
+  c.handleNavigation('http://127.0.0.1:5123/speaking/9')
+  sent.length = 0
+  // reload: the same exam URL navigates again (no state change, no push) ...
+  c.handleNavigation('http://127.0.0.1:5123/speaking/9')
+  expect(sent).toEqual([])
+  // ... and the new page is told once it loaded
+  wc.emit('did-finish-load')
+  expect(sent).toEqual([{ active: true, focusLossCount: 0 }])
 })

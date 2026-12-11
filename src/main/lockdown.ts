@@ -25,7 +25,7 @@
 // `attachLockdown` wires the BrowserWindow up and returns a small controller so
 // the rest of main can stay slim and testable.
 // ============================================================================
-import type { BrowserWindow, IpcMain } from 'electron'
+import type { BrowserWindow, IpcMain, IpcMainEvent } from 'electron'
 
 const EXAM_SKILLS = ['reading', 'listening', 'writing', 'speaking'] as const
 
@@ -99,7 +99,19 @@ interface AttachOptions {
   engageWindow?: (win: BrowserWindow) => void
   /** Override the release action (tests). Defaults to exit kiosk/fullscreen. */
   releaseWindow?: (win: BrowserWindow) => void
+  /** Who may send lockdown:exam-finished / lockdown:drill-started. index.ts
+   *  passes the msApi runner check (runner window, top frame, runner origin).
+   *  Default: only this window's own webContents. */
+  allowSender?: (e: IpcMainEvent) => boolean
+  /** Reload after a renderer crash (tests). Defaults to webContents.reload(). */
+  reloadWindow?: (win: BrowserWindow) => void
+  /** Clock for the crash-reload loop guard (tests). */
+  now?: () => number
 }
+
+/** At most this many crash reloads per CRASH_WINDOW_MS (no reload loop). */
+const MAX_CRASH_RELOADS = 3
+const CRASH_WINDOW_MS = 60_000
 
 /** Wire secure-exam lockdown onto a BrowserWindow. Returns a controller; main
  *  calls handleNavigation() from did-navigate / did-navigate-in-page. */
@@ -124,6 +136,10 @@ export function attachLockdown(
     try { w.setKiosk(false) } catch { /* ignore */ }
     try { w.setFullScreen(false) } catch { /* ignore */ }
   })
+  const allowSender = opts.allowSender ?? ((e: IpcMainEvent) => e.sender === wc)
+  const reload = opts.reloadWindow ?? ((w) => { try { w.webContents.reload() } catch { /* ignore */ } })
+  const now = opts.now ?? (() => Date.now())
+  let crashReloads: number[] = []
 
   function pushState(): void {
     if (win.isDestroyed()) return
@@ -207,15 +223,44 @@ export function attachLockdown(
   // runner sends this the moment results mount — without it the student sits
   // in kiosk fullscreen staring at their score (reported 2026-08-12: "have to
   // close the whole app after finishing a mock").
-  ipcMain.on('lockdown:exam-finished', () => releaseLockdown())
+  ipcMain.on('lockdown:exam-finished', (e) => {
+    if (!allowSender(e)) return
+    releaseLockdown()
+  })
 
   // Part practice (1.1.32): a drill opened from its in-route chooser is a state
   // swap too, so the runner says when one starts. Honoured only on a practice
   // route, so the signal can never lock home, a picker or the results page.
-  ipcMain.on('lockdown:drill-started', () => {
+  ipcMain.on('lockdown:drill-started', (e) => {
+    if (!allowSender(e)) return
     if (win.isDestroyed()) return
     if (isPracticePath(wc.getURL())) engageLockdown()
   })
+
+  // --- Renderer crash / hang (1.1.32 hardening) -----------------------------
+  // A dead renderer must never leave a kiosk window nobody can leave: release
+  // first, then reload (the reload's navigation re-locks an exam/drill URL as
+  // usual). A crash loop stops reloading after MAX_CRASH_RELOADS a minute.
+  wc.on('render-process-gone', (_e, details) => {
+    releaseLockdown()
+    if (win.isDestroyed()) return
+    if (details?.reason === 'clean-exit') return
+    const t = now()
+    crashReloads = crashReloads.filter((x) => t - x < CRASH_WINDOW_MS)
+    if (crashReloads.length >= MAX_CRASH_RELOADS) return
+    crashReloads.push(t)
+    reload(win)
+  })
+  // A hung page: out of kiosk so the student can still reach the OS; when it
+  // answers again, the current URL decides (an exam/drill URL locks again).
+  win.on('unresponsive', () => releaseLockdown())
+  win.on('responsive', () => {
+    if (!win.isDestroyed()) handleNavigation(wc.getURL())
+  })
+
+  // A fresh page (reload, crash reload) starts with the preload's mirror at
+  // false; tell it the real state so the badge matches the kiosk.
+  wc.on('did-finish-load', () => pushState())
 
   return {
     get active() { return active },

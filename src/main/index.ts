@@ -130,7 +130,13 @@ async function createWindow(): Promise<BrowserWindow> {
 
   // Secure exam lockdown: kiosk fullscreen + focus-loss flag + escape-route
   // blocking, engaged only while a real exam route is active (detect-and-flag).
-  const lockdown = attachLockdown(win, ipcMain)
+  // Lockdown signals only from the runner itself (same check as msApi).
+  const lockdown = attachLockdown(win, ipcMain, {
+    allowSender: (e) => isRunnerSender(e, currentRunnerBaseUrl, (sender) => {
+      const w = BrowserWindow.fromWebContents(sender)
+      return !!w && !w.isDestroyed() && w === win
+    }),
+  })
   lockdownController = lockdown
   win.webContents.on('did-navigate', (_e, url) => lockdown.handleNavigation(url))
   win.webContents.on('did-navigate-in-page', (_e, url) => lockdown.handleNavigation(url))
