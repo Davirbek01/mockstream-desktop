@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = 'f110486'; // runner: L/R submit never silent + plain keys, highlight drift, practice clock resume, map grid fit, in-app min-words notice (desktop 1.1.27)
+const REQUIRED = '1392746'; // runner: "Admin bilan aloqa" support chat on Home + 🚩 Muammo on the exam screens (desktop 1.1.28)
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
