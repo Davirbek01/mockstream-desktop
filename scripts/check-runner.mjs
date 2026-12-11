@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = '6b4d8c4'; // runner: "Admin bilan aloqa" support chat on Home + 🚩 Muammo on the exam screens + badge QC fixes (desktop 1.1.28)
+const REQUIRED = 'bfb3de7'; // runner: "Admin bilan aloqa" owner (super) view: Xabarlar + Muammolar (desktop 1.1.29)
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
