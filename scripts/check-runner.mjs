@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = '558d57d'; // runner: owner view + «🏫 Markaz admini» tag on inbox rows / thread card (desktop 1.1.30)
+const REQUIRED = 'b5cf299'; // runner: parts panel picker look + Free AI once (W/S free part, free_ai_used) (desktop 1.1.31)
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
