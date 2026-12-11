@@ -193,13 +193,53 @@ test('a renderer crash during a drill releases the kiosk, then reloads (no reloa
   expect(reloads).toBe(4)
 })
 
-test('a hung page leaves kiosk; when it answers, the URL decides again', () => {
+test('hang while locked → released; answering again re-locks (still on the exam/drill)', () => {
   const url = { current: 'http://127.0.0.1:5123/reading/5' }
   const { win, ipc } = fakeWindow(url)
   const c = attachLockdown(win as never, ipc as never, { engageWindow: () => {}, releaseWindow: () => {} })
   c.handleNavigation(url.current)
   win.emit('unresponsive')
   expect(c.active).toBe(false)
+  win.emit('responsive')
+  expect(c.active).toBe(true)
+})
+
+test('hang on a released results/review screen (same exam URL) → answering again stays released', () => {
+  const url = { current: 'http://127.0.0.1:5123/practice/reading/7?part=1' }
+  const { win, ipc, own } = fakeWindow(url)
+  const c = attachLockdown(win as never, ipc as never, { engageWindow: () => {}, releaseWindow: () => {} })
+  c.handleNavigation(url.current)
+  ipc.emit('lockdown:exam-finished', own) // review mounted, URL unchanged
+  expect(c.active).toBe(false)
+  win.emit('unresponsive')
+  win.emit('responsive')
+  expect(c.active).toBe(false)
+  // full exam results too
+  url.current = 'http://127.0.0.1:5123/speaking/9'
+  c.handleNavigation(url.current)
+  ipc.emit('lockdown:exam-finished', own)
+  win.emit('unresponsive')
+  win.emit('responsive')
+  expect(c.active).toBe(false)
+})
+
+test('hang while locked, page left the exam meanwhile → stays released', () => {
+  const url = { current: 'http://127.0.0.1:5123/reading/5' }
+  const { win, ipc } = fakeWindow(url)
+  const c = attachLockdown(win as never, ipc as never, { engageWindow: () => {}, releaseWindow: () => {} })
+  c.handleNavigation(url.current)
+  win.emit('unresponsive')
+  url.current = 'http://127.0.0.1:5123/results'
+  win.emit('responsive')
+  expect(c.active).toBe(false)
+})
+
+test('an in-route drill (signal-locked, no ?part) hung and answering again re-locks', () => {
+  const url = { current: 'http://127.0.0.1:5123/practice/writing/3' }
+  const { win, ipc, own } = fakeWindow(url)
+  const c = attachLockdown(win as never, ipc as never, { engageWindow: () => {}, releaseWindow: () => {} })
+  ipc.emit('lockdown:drill-started', own)
+  win.emit('unresponsive')
   win.emit('responsive')
   expect(c.active).toBe(true)
 })

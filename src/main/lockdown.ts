@@ -251,11 +251,22 @@ export function attachLockdown(
     crashReloads.push(t)
     reload(win)
   })
-  // A hung page: out of kiosk so the student can still reach the OS; when it
-  // answers again, the current URL decides (an exam/drill URL locks again).
-  win.on('unresponsive', () => releaseLockdown())
+  // A hung page: out of kiosk so the student can still reach the OS. When it
+  // answers again it is locked again ONLY if it was locked when it hung and is
+  // still on an exam/drill route — results/review keep the exam URL but were
+  // released, and must stay released. (A drill locked by the runner's signal
+  // has no ?part in its URL, so any practice route counts here.)
+  let lockedWhenHung = false
+  win.on('unresponsive', () => {
+    lockedWhenHung = active
+    releaseLockdown()
+  })
   win.on('responsive', () => {
-    if (!win.isDestroyed()) handleNavigation(wc.getURL())
+    const relock = lockedWhenHung
+    lockedWhenHung = false
+    if (!relock || win.isDestroyed()) return
+    const url = wc.getURL()
+    if (isExamPath(url) || isPracticePath(url)) engageLockdown()
   })
 
   // A fresh page (reload, crash reload) starts with the preload's mirror at
