@@ -144,23 +144,32 @@ describe('captureSender', () => {
 })
 
 describe('isRunnerSender (who may call the channels)', () => {
+  const base = 'http://127.0.0.1:51234/'
   const main = { url: 'http://127.0.0.1:51234/reading/5', parent: null }
-  const sender = (_frame: unknown, url = 'http://127.0.0.1:51234/') => ({ sender: { getURL: () => url } })
-  test('the runner main frame on the runner origin → allowed', async () => {
+  const own = { getURL: () => base }
+  const other = { getURL: () => base }
+  const isOwn = (s: unknown) => s === own
+  test('the main window, top frame, runner origin → allowed (also before mainWindow is assigned: the check is the window set at creation)', async () => {
     const { isRunnerSender } = await import('./msApi')
-    expect(isRunnerSender({ ...sender(main), senderFrame: main }, 'http://127.0.0.1:51234/')).toBe(true)
+    expect(isRunnerSender({ sender: own, senderFrame: main }, base, isOwn)).toBe(true)
   })
-  test('another origin (sign-in page, other port), an iframe, no base, no frame → refused', async () => {
+  test('another window on the runner origin (window.open child) → refused', async () => {
     const { isRunnerSender } = await import('./msApi')
-    const google = { url: 'https://accounts.google.com/o/oauth2' }
-    expect(isRunnerSender({ ...sender(google), senderFrame: google }, 'http://127.0.0.1:51234/')).toBe(false)
-    const other = { url: 'http://127.0.0.1:9999/' }
-    expect(isRunnerSender({ ...sender(other), senderFrame: other }, 'http://127.0.0.1:51234/')).toBe(false)
-    const iframe = { url: 'http://127.0.0.1:51234/x', parent: main }
-    expect(isRunnerSender({ ...sender(main), senderFrame: iframe }, 'http://127.0.0.1:51234/')).toBe(false)
-    expect(isRunnerSender({ ...sender(main), senderFrame: main }, null)).toBe(false)
-    expect(isRunnerSender({ ...sender(main), senderFrame: null }, 'http://127.0.0.1:51234/')).toBe(false)
-    const file = { url: 'file:///C:/app/fallback.html' }
-    expect(isRunnerSender({ ...sender(file), senderFrame: file }, 'file:///C:/app/fallback.html')).toBe(false)
+    expect(isRunnerSender({ sender: other, senderFrame: main }, base, isOwn)).toBe(false)
+  })
+  test('another origin (sign-in page, other port), an iframe, no base, no frame, file:// → refused', async () => {
+    const { isRunnerSender } = await import('./msApi')
+    const google = { url: 'https://accounts.google.com/o/oauth2', parent: null }
+    expect(isRunnerSender({ sender: own, senderFrame: google }, base, isOwn)).toBe(false)
+    expect(isRunnerSender({ sender: own, senderFrame: { url: 'http://127.0.0.1:9999/', parent: null } }, base, isOwn)).toBe(false)
+    expect(isRunnerSender({ sender: own, senderFrame: { url: 'http://127.0.0.1:51234/x', parent: main } }, base, isOwn)).toBe(false)
+    expect(isRunnerSender({ sender: own, senderFrame: main }, null, isOwn)).toBe(false)
+    expect(isRunnerSender({ sender: own, senderFrame: null }, base, isOwn)).toBe(false)
+    const file = { url: 'file:///C:/app/fallback.html', parent: null }
+    expect(isRunnerSender({ sender: own, senderFrame: file }, 'file:///C:/app/fallback.html', isOwn)).toBe(false)
+  })
+  test('a throwing window check → refused, never a throw', async () => {
+    const { isRunnerSender } = await import('./msApi')
+    expect(isRunnerSender({ sender: own, senderFrame: main }, base, () => { throw new Error('x') })).toBe(false)
   })
 })

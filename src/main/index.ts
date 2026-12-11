@@ -29,6 +29,10 @@ const BRAND_NAME = __BRAND_NAME__
 const startHidden = process.argv.includes('--hidden')
 
 let mainWindow: BrowserWindow | null = null
+// The window that hosts the runner, set the moment it is created (before its
+// first loadURL), unlike mainWindow, which is assigned only after
+// createWindow() resolves. The support / Muammo IPC accepts only this window.
+let runnerWindow: BrowserWindow | null = null
 let tray: Tray | null = null
 // True once the user really wants to quit (tray Quit / app.quit for update). Until
 // then, closing the window only HIDES it to the tray so notifications keep coming.
@@ -64,7 +68,7 @@ function runnerRouteUrl(route: string | undefined): string | null {
 let bootIcon: Electron.NativeImage | null = null
 
 async function createWindow(): Promise<BrowserWindow> {
-  const win = new BrowserWindow({
+  const win = (runnerWindow = new BrowserWindow({
     width: 1280,
     height: 800,
     // Native window chrome so users get the standard OS controls: minimize /
@@ -85,7 +89,7 @@ async function createWindow(): Promise<BrowserWindow> {
       // hidden/minimized to the tray, so broadcasts still surface in the bg.
       backgroundThrottling: false
     }
-  })
+  }))
 
   // Fill the screen on launch (still resizable). F11 toggles true fullscreen;
   // Esc exits fullscreen.
@@ -333,7 +337,10 @@ ipcMain.handle('net:fetchText', async (_e, url: unknown): Promise<string | null>
 // window. Only the runner itself may call them: the main frame of a page on the
 // runner's own origin (not a sign-in page the window was sent to, not a
 // window.open child, not an iframe). See main/msApi.ts.
-attachMsApi(ipcMain, (e) => isRunnerSender(e, currentRunnerBaseUrl))
+attachMsApi(ipcMain, (e) => isRunnerSender(e, currentRunnerBaseUrl, (sender) => {
+  const w = BrowserWindow.fromWebContents(sender)
+  return !!w && !w.isDestroyed() && w === runnerWindow
+}))
 
 // Hand a link to the OS browser. setWindowOpenHandler allows window.open, which
 // Electron answers with a bare BrowserWindow — no toolbar, no way back — so the

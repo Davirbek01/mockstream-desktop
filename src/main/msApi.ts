@@ -138,14 +138,18 @@ export async function captureSender(sender: { capturePage(): Promise<unknown> },
   }
 }
 
-/** True only for the runner's own main frame: same origin as the runner base
- *  URL the window was loaded with (127.0.0.1:<port> or the configured remote). */
-export function isRunnerSender(
-  e: { sender: { getURL(): string }; senderFrame?: { url: string; parent?: unknown } | null },
+/** True only for the runner's own main frame: the app's main window (checked
+ *  by `isOwnWindow`, set before the first loadURL so early calls pass), its
+ *  top-level frame, on the same origin as the runner base URL the window was
+ *  loaded with (127.0.0.1:<port> or the configured remote). */
+export function isRunnerSender<S extends { getURL(): string }>(
+  e: { sender: S; senderFrame?: { url: string; parent?: unknown } | null },
   base: string | null,
+  isOwnWindow: (sender: S) => boolean,
 ): boolean {
   try {
     if (!base) return false
+    if (!isOwnWindow(e.sender)) return false
     const f = e.senderFrame
     // a top-level frame has no parent (an iframe on any page is refused)
     if (!f || f.parent) return false
