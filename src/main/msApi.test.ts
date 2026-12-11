@@ -19,16 +19,23 @@ describe('buildApiRequest: fixed target table, no URLs', () => {
       expect(r.init.headers.apikey).toBe(SB_PUBLISHABLE_KEY)
       expect(r.init.headers['x-ms-client']).toBe('desktop/1.1.28/mock_stream')
     }
-    expect(Object.keys(MS_API_TARGETS).sort()).toEqual(['muammo-report', 'rpc:my_muammo_list', 'rpc:support_badge', 'support-chat'])
+    expect(Object.keys(MS_API_TARGETS).sort()).toEqual(['muammo-report', 'rpc:muammo_admin_groups', 'rpc:my_muammo_list', 'rpc:support_badge', 'support-chat'])
   })
 
   test('any other target — a URL, another function, another RPC, a prototype key — is refused', () => {
     for (const target of [
-      'https://evil.example/x', 'https://zknyukkbtbcqgvkgjktb.supabase.co/functions/v1/ai-proxy', 'ai-proxy', 'rpc:muammo_admin_groups',
+      'https://evil.example/x', 'https://zknyukkbtbcqgvkgjktb.supabase.co/functions/v1/ai-proxy', 'ai-proxy',
+      'rpc:muammo_admin_action', 'rpc:muammo_owner_reply', 'rpc:support_inbox', 'rpc:muammo_admin_groups ', 'rpc:MUAMMO_ADMIN_GROUPS',
       'rpc:support_badge ', 'toString', '__proto__', 'constructor', '', null, 42, undefined,
     ]) {
       expect(buildApiRequest({ target, body: {}, token: TOKEN })).toEqual({ refuse: 'bad_target' })
     }
+  })
+
+  test('owner view: rpc:muammo_admin_groups is allowed, to its one fixed RPC URL (no URL from the renderer)', () => {
+    const r = buildApiRequest({ target: 'rpc:muammo_admin_groups', body: {}, token: TOKEN, url: 'https://evil.example/' })
+    expect('refuse' in r ? '' : r.url).toBe('https://zknyukkbtbcqgvkgjktb.supabase.co/rest/v1/rpc/muammo_admin_groups')
+    expect('refuse' in r ? '' : r.init.method).toBe('POST')
   })
 
   test('a URL smuggled in the args is ignored: the request still goes to the table URL', () => {

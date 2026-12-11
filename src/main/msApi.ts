@@ -9,7 +9,10 @@
 //
 // This is NOT a general fetch proxy:
 //   • The renderer names a TARGET from a fixed table, never a URL. Each target
-//     maps to one Supabase URL (two functions, two RPCs), always POST + JSON.
+//     maps to one Supabase URL (two functions, three RPCs), always POST + JSON.
+//     rpc:muammo_admin_groups is the owner (super) Muammolar tab; the server
+//     checks super in SQL (403 for anyone else), like the admin actions of
+//     support-chat / muammo-report.
 //   • The one URL the renderer may pass is the screenshot upload URL the
 //     muammo-report function itself returned; it must be https on the project
 //     host under /storage/v1/object/upload/sign/muammo-shots-…, body = a JPEG
@@ -34,6 +37,7 @@ export const MS_API_TARGETS = {
   'muammo-report': `${SB_URL}/functions/v1/muammo-report`,
   'rpc:support_badge': `${SB_URL}/rest/v1/rpc/support_badge`,
   'rpc:my_muammo_list': `${SB_URL}/rest/v1/rpc/my_muammo_list`,
+  'rpc:muammo_admin_groups': `${SB_URL}/rest/v1/rpc/muammo_admin_groups`,
 } as const
 export type MsApiTarget = keyof typeof MS_API_TARGETS
 

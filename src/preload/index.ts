@@ -99,7 +99,7 @@ contextBridge.exposeInMainWorld('desktop', {
 
   // --- Support chat + 🚩 Muammo (main process, fixed allowlist) ---------
   /** One call to a named Supabase endpoint ('support-chat', 'muammo-report',
-   *  'rpc:support_badge', 'rpc:my_muammo_list') with the user's own access
+   *  'rpc:support_badge', 'rpc:my_muammo_list', 'rpc:muammo_admin_groups') with the user's own access
    *  token. Main refuses any other target. Resolves {status, json}; status 0 =
    *  network, 400 = refused. */
   msApi(req: { target: string; body: Record<string, unknown>; token: string; client?: string }): Promise<{ status: number; json: unknown }> {
