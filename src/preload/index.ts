@@ -46,6 +46,9 @@ contextBridge.exposeInMainWorld('desktop', {
   getFocusLossCount: () => focusLossCount,
   // Results mounted → main releases the kiosk (see lockdown.ts).
   examFinished: () => ipcRenderer.send('lockdown:exam-finished'),
+  // A part-practice drill opened from its chooser (same route) → main engages
+  // the lockdown, as for a full exam (1.1.32; practice routes only).
+  drillStarted: () => ipcRenderer.send('lockdown:drill-started'),
 
   /** One build, every centre. `centreApplied` runs on each launch (window +
    *  taskbar + Dock icon, title, tray); `centrePicked` runs the first launch

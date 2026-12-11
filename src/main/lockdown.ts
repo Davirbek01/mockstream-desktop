@@ -16,8 +16,12 @@
 //                           context-menu (the runner ships its own highlighter
 //                           menu, which is untouched).
 //
-// Exam-active is detected purely from the URL path (see isExamPath): a skill
-// segment (reading|listening|writing|speaking) followed by a non-empty id.
+// Exam-active is detected from the URL (see isExamPath): a skill segment
+// (reading|listening|writing|speaking) followed by a non-empty id, or a part-
+// practice drill (/practice/<skill>/<id>?part=…|task=…, desktop 1.1.32). A
+// drill's own chooser and review render on the same route (state swaps), so the
+// runner also signals them: `lockdown:exam-finished` on the review/chooser and
+// `lockdown:drill-started` when a drill opens from its chooser.
 // `attachLockdown` wires the BrowserWindow up and returns a small controller so
 // the rest of main can stay slim and testable.
 // ============================================================================
@@ -31,19 +35,53 @@ const EXAM_SKILLS = ['reading', 'listening', 'writing', 'speaking'] as const
  *  and unit-tested so the exam-active gate has no Electron dependency. */
 export function isExamPath(pathname: string): boolean {
   if (!pathname) return false
-  // Tolerate a full URL or a bare path; strip query/hash and any origin.
-  let path = pathname
+  const { segs, query } = splitUrl(pathname)
+  if (isPracticeSegs(segs)) return hasDrillSelector(query)
+  if (segs.length < 2) return false
+  const [skill, id] = segs
+  return (EXAM_SKILLS as readonly string[]).includes(skill) && id.trim().length > 0
+}
+
+/** True for any part-practice route `/practice/<skill>/<id>` (query ignored) —
+ *  the drill itself OR its in-route chooser/review. Used to validate the
+ *  runner's `lockdown:drill-started` signal: it may only lock a practice page. */
+export function isPracticePath(url: string): boolean {
+  if (!url) return false
+  return isPracticeSegs(splitUrl(url).segs)
+}
+
+/** Path segments + query of a full URL or a bare path (origin/hash stripped). */
+function splitUrl(raw: string): { segs: string[]; query: string } {
+  let path = raw
   const schemeIdx = path.indexOf('://')
   if (schemeIdx !== -1) {
     const afterScheme = path.slice(schemeIdx + 3)
     const slash = afterScheme.indexOf('/')
     path = slash === -1 ? '/' : afterScheme.slice(slash)
   }
-  path = path.split('?')[0].split('#')[0]
-  const segs = path.split('/').filter(Boolean)
-  if (segs.length < 2) return false
-  const [skill, id] = segs
-  return (EXAM_SKILLS as readonly string[]).includes(skill) && id.trim().length > 0
+  path = path.split('#')[0]
+  const q = path.indexOf('?')
+  const query = q === -1 ? '' : path.slice(q + 1)
+  path = q === -1 ? path : path.slice(0, q)
+  return { segs: path.split('/').filter(Boolean), query }
+}
+
+function isPracticeSegs(segs: string[]): boolean {
+  return segs.length >= 3 && segs[0] === 'practice' &&
+    (EXAM_SKILLS as readonly string[]).includes(segs[1]) && segs[2].trim().length > 0
+}
+
+/** A practice URL names its drill with ?part=N|p11 (reading/listening/speaking)
+ *  or ?task=t11 (writing). Without one it opens the part chooser — not locked
+ *  until a part is chosen (the runner's drill-started signal). */
+function hasDrillSelector(query: string): boolean {
+  if (!query) return false
+  try {
+    const sp = new URLSearchParams(query)
+    return !!(sp.get('part') || '').trim() || !!(sp.get('task') || '').trim()
+  } catch {
+    return false
+  }
 }
 
 export interface LockdownController {
@@ -170,6 +208,14 @@ export function attachLockdown(
   // in kiosk fullscreen staring at their score (reported 2026-08-12: "have to
   // close the whole app after finishing a mock").
   ipcMain.on('lockdown:exam-finished', () => releaseLockdown())
+
+  // Part practice (1.1.32): a drill opened from its in-route chooser is a state
+  // swap too, so the runner says when one starts. Honoured only on a practice
+  // route, so the signal can never lock home, a picker or the results page.
+  ipcMain.on('lockdown:drill-started', () => {
+    if (win.isDestroyed()) return
+    if (isPracticePath(wc.getURL())) engageLockdown()
+  })
 
   return {
     get active() { return active },
