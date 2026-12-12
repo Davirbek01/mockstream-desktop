@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = 'b99491e'; // runner: secure exam mode for part-practice drills + Muammo on W/S practice (desktop 1.1.32)
+const REQUIRED = 'c091464'; // runner: Writing / Speaking never start without AI + Telegram line in the chat (desktop 1.1.33)
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
