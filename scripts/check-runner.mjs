@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = 'c091464'; // runner: Writing / Speaking never start without AI + Telegram line in the chat (desktop 1.1.33)
+const REQUIRED = 'af56eab'; // runner: Writing / Speaking never start without AI + Telegram line in the chat (desktop 1.1.33)
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
