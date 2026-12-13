@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = 'd6fe4f2'; // runner: red Exit in the AI result switch, exam fields without spell check / Grammarly, CEFR Part 2 topic highlight, Prepare word meanings, per-release report version (desktop 1.1.34)
+const REQUIRED = '9812841'; // runner: red Exit in the AI result switch, exam fields without spell check / Grammarly, CEFR Part 2 topic highlight, Prepare word meanings, per-release report version, Exit target fixes (desktop 1.1.34)
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
