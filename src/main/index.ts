@@ -4,7 +4,7 @@ import { resolveRunnerTarget } from './runner-target'
 import { loadRunnerConfig } from './config'
 import { startRunnerServer } from './runner-server'
 import { extractTgAuthPayload, deepLinkArg } from './deeplink'
-import { attachLockdown } from './lockdown'
+import { attachLockdown, isExamPath } from './lockdown'
 import { attachOffsiteBack } from './offsiteBack'
 import { attachNotifications, type NotificationsController } from './notifications'
 import { attachAutoUpdater } from './updater'
@@ -180,6 +180,13 @@ async function createWindow(): Promise<BrowserWindow> {
       if (win.isMinimized()) win.restore()
       win.show()
       win.focus()
+      // Never reload the page under a running exam: a toast shown on Home can be
+      // clicked later (e.g. from the Action Center) after a test has started,
+      // and the reload would end that test. Then the click only brings the
+      // window to the front.
+      let onExam = lockdown.active
+      try { onExam = onExam || isExamPath(new URL(win.webContents.getURL()).pathname) } catch { /* keep */ }
+      if (onExam) return
       const url = runnerRouteUrl(route)
       if (url) void win.loadURL(url)
     },
