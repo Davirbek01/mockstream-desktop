@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = '3d3f6c2'; // runner rel-1135: Writing Paper («📄 Paper» sidebar + Writing card CBT | Paper) + admin-reply desktop notification + «📄 Writing Paper» header, on top of e0cfd77 / 70e8247
+const REQUIRED = 'a8e25c0'; // runner rel-1135: Writing Paper («📄 Paper» sidebar + Writing card CBT | Paper) + admin-reply desktop notification + «📄 Writing Paper» header, on top of e0cfd77 / 70e8247
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
