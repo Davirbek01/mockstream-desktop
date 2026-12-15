@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = 'c575221'; // runner rel-1136: «🔄 Reload audio» on listening + Speaking upload/grade time limits (never hangs, kept Unmarked) + #230 review ids as numbers, on top of 7acec0a
+const REQUIRED = '5440a6d'; // runner rel-1136: «🔄 Reload audio» on listening + Speaking upload/grade time limits (never hangs, kept Unmarked) + #230 review ids as numbers (c575221 + QC 5440a6d), on top of 7acec0a
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
