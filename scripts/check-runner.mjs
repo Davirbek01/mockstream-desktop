@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = '7acec0a'; // runner rel-1135: Writing Paper («📄 Paper» sidebar + Writing card CBT | Paper) + admin-reply desktop notification + «📄 Writing Paper» header + «💬 Admin javob berdi» note on every screen (chat opens in place, shielded on exams), on top of e0cfd77 / 70e8247
+const REQUIRED = 'c575221'; // runner rel-1136: «🔄 Reload audio» on listening + Speaking upload/grade time limits (never hangs, kept Unmarked) + #230 review ids as numbers, on top of 7acec0a
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
