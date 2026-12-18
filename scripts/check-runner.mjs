@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = '8c07b62'; // runner rel-1136: «🔄 Reload audio» on listening + Speaking upload/grade time limits (never hangs, kept Unmarked) + #230 review ids as numbers (c575221 + QC 5440a6d) + one 6-min transcription budget per submit (fc1f7d1) + grade-queue flush try cap (153d7e5 + QC 0291614), + tsc fix 8c07b62, on top of 7acec0a
+const REQUIRED = '92263ce'; // runner rel-1137 (desktop 1.1.37): admin inbox Muammo cards + «🛡 Admin» + compact header (5208301), unscored/regrade block (4730414, 164bb92), auto Muammo «⚙️ … · avtomatik xabar» (71e0f0d), speaking Resume continues the current phase (0f9050e), part drill opens its own part intro (92263ce), on top of 8c07b62
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
