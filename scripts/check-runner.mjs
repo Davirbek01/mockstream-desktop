@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = 'dd1f0bb'; // runner rel-1137 (desktop 1.1.37): resume URL -> v2 page (dd1f0bb), admin inbox Muammo cards + «🛡 Admin» + compact header (5208301), unscored/regrade block (4730414, 164bb92), auto Muammo «⚙️ … · avtomatik xabar» (71e0f0d), speaking Resume continues the current phase (0f9050e), part drill opens its own part intro (92263ce), on top of 8c07b62
+const REQUIRED = '28bdfe4'; // runner tdoc-desk-1219 (desktop 1.1.38): listening review structured transcript panel (transcriptDoc: answer evidence, word karaoke, tap-to-seek, EN/EN+UZ/UZ, Aa), as on the website; payload skips transcriptDoc; on top of dd1f0bb (1.1.37)
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
