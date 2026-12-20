@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = '28bdfe4'; // runner tdoc-desk-1219 (desktop 1.1.38): listening review structured transcript panel (transcriptDoc: answer evidence, word karaoke, tap-to-seek, EN/EN+UZ/UZ, Aa), as on the website; payload skips transcriptDoc; on top of dd1f0bb (1.1.37)
+const REQUIRED = '8b88a08'; // runner plan-2-apps-bundle (desktop 1.1.39): AI waiting screen design A (AiWaitPanel: Uzbek steps + bar + timer) on speaking / writing / practice; on top of 28bdfe4 (1.1.38)
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
