@@ -1,0 +1,111 @@
+# Mock Stream PREVIEW for macOS (2026-12-22): the same steps as release-mac.yml,
+# but electron-builder.preview.yml (own appId, side by side with the real app),
+# the runner from an input branch, and the PREVIEW feed bucket. Never touches the
+# production update feed.
+name: Release macOS PREVIEW
+on:
+  workflow_dispatch:
+    inputs:
+      runner_ref:
+        description: Runner branch to bundle
+        required: true
+        default: app-home-1222
+      notes:
+        description: Release notes / reason (optional)
+        required: false
+      publish:
+        description: Publish to the live update feed (uncheck for a test build only)
+        type: boolean
+        default: true
+
+jobs:
+  build-mac:
+    runs-on: macos-15 # Apple Silicon; builds a universal binary for Intel + ARM
+    # macos-14 RETIRED 2026-11-02. A job targeting a retired label is
+    # cancelled in ~3 s with no runner ever assigned and no step log, which
+    # reads like a mystery rather than a deprecation -- so if this one dies
+    # the same way, the label has moved on again (macos-26, macos-latest).
+    steps:
+      - name: Check out desktop
+        uses: actions/checkout@v4
+        with:
+          path: mockstream-desktop
+
+      - name: Check out runner (bundled into the app)
+        uses: actions/checkout@v4
+        with:
+          repository: Davirbek01/mockstream-runner
+          ref: ${{ inputs.runner_ref }}
+          fetch-depth: 0
+          token: ${{ secrets.RUNNER_REPO_TOKEN }} # drop this line if the repo is public
+          path: mockstream-runner
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install runner deps
+        working-directory: mockstream-runner
+        run: npm ci
+
+      - name: Install desktop deps
+        working-directory: mockstream-desktop
+        run: npm ci
+
+      - name: Import Developer ID certificate
+        uses: apple-actions/import-codesign-certs@v3
+        with:
+          p12-file-base64: ${{ secrets.MAC_CSC_LINK }}
+          p12-password: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+
+      - name: Write the App Store Connect API key for notarization
+        working-directory: mockstream-desktop
+        run: |
+          mkdir -p private_keys
+          printf '%s' "${{ secrets.ASC_API_KEY_P8 }}" > private_keys/AuthKey.p8
+          chmod 600 private_keys/AuthKey.p8
+      - name: Build, sign & notarize (universal dmg + zip)
+        working-directory: mockstream-desktop
+        env:
+          APPLE_API_KEY: private_keys/AuthKey.p8
+          APPLE_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.ASC_API_ISSUER }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: npm run dist:preview -- --mac
+
+      # A test build stops here: the dmg + zip still come out signed and
+      # notarized, as the artifact below, but no installed app is told about
+      # them. Publishing is how a version reaches students, so it is a
+      # deliberate choice, not a side effect of running this workflow.
+      - name: Authenticate to Google Cloud
+        if: ${{ inputs.publish }}
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up gcloud
+        if: ${{ inputs.publish }}
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Publish to GCS + R2 release buckets
+        if: ${{ inputs.publish }}
+        working-directory: mockstream-desktop
+        env:
+          RELEASE_BUCKET: gs://mockstream-desktop-preview-releases
+          RELEASE_PREFIX: MockStreamPreview-Setup
+          R2_RELEASE_PREFIX: desktop/preview
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: node scripts/upload-release.mjs
+
+      - name: Upload build artifacts (backup)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-preview-release
+          path: |
+            mockstream-desktop/dist/*.dmg
+            mockstream-desktop/dist/*.zip
+            mockstream-desktop/dist/latest-mac.yml
+          if-no-files-found: ignore
