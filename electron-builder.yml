@@ -79,6 +79,7 @@ mac:
   # the OS silently denies microphone access (no prompt, no waveform).
   extendInfo:
     NSMicrophoneUsageDescription: Mock Stream needs the microphone to record your spoken answers during Speaking mock exams.
+    NSCameraUsageDescription: Mock Stream needs the camera to take your photo for the Full Mock certificate.
   # notarize:true uses notarytool with APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD /
   # APPLE_TEAM_ID from the CI env. The Developer ID Application cert comes from
   # CSC_LINK (base64 .p12) + CSC_KEY_PASSWORD.

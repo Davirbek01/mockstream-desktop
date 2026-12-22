@@ -60,4 +60,5 @@ mac:
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
     NSMicrophoneUsageDescription: Mock Stream Preview needs the microphone to record your spoken answers during Speaking mock exams.
+    NSCameraUsageDescription: Mock Stream Preview needs the camera to take your photo for the Full Mock certificate.
   notarize: true
