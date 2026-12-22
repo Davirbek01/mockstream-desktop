@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = '8010132'; // runner app-home-1222 (desktop 1.1.42 preview): full mock = website flow (intro countdown, background grading, results Overview, one gzipped channel post); certificate; app-home
+const REQUIRED = '1152f60'; // runner app-home-1222 (desktop 1.1.43 preview): mic check C, sidebar collapse, results in Progress, league card, CEFR tap matching, Learn w/o full mock, prep tooltips, full mock fullscreen
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
