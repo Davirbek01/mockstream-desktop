@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = 'e798a2a'; // runner plan-2-apps-bundle (desktop 1.1.40): speaking recorder 24 kbps (2-min answers upload on weak lines); on top of 8b88a08 (1.1.39)
+const REQUIRED = '754df92'; // runner app-home-1222 (desktop 1.1.41 preview): Full mock certificate + photo step; frames leave on ms-app-home; on top of e798a2a (1.1.40)
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
