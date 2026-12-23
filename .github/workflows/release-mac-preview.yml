@@ -24,7 +24,7 @@ on:
 
 jobs:
   build-mac:
-    runs-on: macos-15 # Apple Silicon; builds a universal binary for Intel + ARM
+    runs-on: macos-15-intel # arm64 runners had no capacity (2026-12-23); still builds a universal binary
     # macos-14 RETIRED 2026-11-02. A job targeting a retired label is
     # cancelled in ~3 s with no runner ever assigned and no step log, which
     # reads like a mystery rather than a deprecation -- so if this one dies
