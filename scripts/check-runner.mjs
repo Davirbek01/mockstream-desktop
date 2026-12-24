@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = 'a0b5c0a'; // runner app-home-1222 (desktop 1.1.45 preview): trial celebration dialog, CEFR Writing Updated badge + old-result note
+const REQUIRED = '89bf13f'; // runner app-home-1222 (desktop 1.1.46 preview): Muammo design A, phone Reading Prev/Next + heading sheet, Speaking centred question
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
