@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = 'babba70'; // runner app-home-1222 (desktop 1.1.48 preview): Listening Part 3 like the map part, thin player, 30 s auto next part (owner 2026-12-26) + support chat 📎 pictures (main: ms:chatUpload) + Speaking card Plus (Maya, premium) | Hamroh (owner 2026-12-27)
+const REQUIRED = '5f46869'; // runner app-home-1222 (desktop 1.1.48 preview): Listening Part 3 like the map part, thin player, 30 s auto next part (owner 2026-12-26) + support chat 📎 pictures (main: ms:chatUpload) + Speaking card Plus (Maya, premium) | Hamroh (owner 2026-12-27) + Learn → Cambridge Exams, the website's pickers framed (owner 2026-12-27)
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
