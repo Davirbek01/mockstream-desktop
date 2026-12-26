@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = '6f1616d'; // runner app-home-1222 (desktop 1.1.48 preview): Listening Part 3 laid out like the map part, thin player while scrolled (owner 2026-12-26)
+const REQUIRED = 'af170ba'; // runner app-home-1222 (desktop 1.1.48 preview): Listening Part 3 laid out like the map part, thin player while scrolled, 30 s auto next part (owner 2026-12-26)
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
