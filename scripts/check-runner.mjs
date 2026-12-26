@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = 'd5b3850'; // runner app-home-1222 (desktop 1.1.47 preview): Speaking PC top bar, Listening 'Part N is playing' strip + 'Next: Part N', web Listening fixes (U7-U22, R04-R29)
+const REQUIRED = '6f1616d'; // runner app-home-1222 (desktop 1.1.48 preview): Listening Part 3 laid out like the map part, thin player while scrolled (owner 2026-12-26)
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
