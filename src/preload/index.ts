@@ -116,6 +116,11 @@ contextBridge.exposeInMainWorld('desktop', {
   msShotUpload(req: { url: string; dataUrl: string }): Promise<{ status: number; json: unknown }> {
     return ipcRenderer.invoke('ms:shotUpload', req)
   },
+  /** PUT a 📎 picture (JPEG bytes ≤ 2 MB) to the student upload URL that
+   *  support-chat {action:'upload_url'} returned. Main checks host + path. */
+  msChatUpload(req: { url: string; bytes: Uint8Array }): Promise<{ status: number; json: unknown }> {
+    return ipcRenderer.invoke('ms:chatUpload', req)
+  },
   /** A JPEG picture of this window (≤ 1280 px, ≤ 600 KB) as a data URL, or null. */
   msCapture(): Promise<string | null> {
     return ipcRenderer.invoke('ms:capture')

@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 import {
-  MS_API_TARGETS, MAX_BODY_BYTES, SB_PUBLISHABLE_KEY, attachMsApi, buildApiRequest, buildShotUpload, captureSender, runRequest,
+  MS_API_TARGETS, MAX_BODY_BYTES, SB_PUBLISHABLE_KEY, MAX_CHAT_IMG_BYTES, attachMsApi, buildApiRequest, buildChatUpload, buildShotUpload, captureSender, runRequest,
 } from './msApi'
 
 const TOKEN = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0LXVzZXIifQ.c2lnbmF0dXJlLXRlc3Q'
@@ -93,6 +93,52 @@ describe('buildShotUpload: only the signed muammo-shots upload URL', () => {
   })
 })
 
+describe('buildChatUpload: only the student support-chat picture URL (📎)', () => {
+  const P = '2026/12/0b8f3a1e-1111-4222-8333-444455556666/9c0d1e2f-aaaa-4bbb-8ccc-ddddeeeeffff.jpg'
+  const URL_OK = `https://zknyukkbtbcqgvkgjktb.supabase.co/storage/v1/object/upload/sign/support-shots-u/${P}?token=abc.def`
+  const BYTES = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])
+  test('accepts the signed URL with JPEG bytes: PUT, image/jpeg, no upsert, no token header', () => {
+    const r = buildChatUpload({ url: URL_OK, bytes: BYTES })
+    expect('refuse' in r).toBe(false)
+    if ('refuse' in r) return
+    expect(r.url).toBe(URL_OK)
+    expect(r.init.method).toBe('PUT')
+    expect(r.init.headers).toEqual({ 'Content-Type': 'image/jpeg', 'x-upsert': 'false' })
+    expect(Array.from(r.init.body as Uint8Array)).toEqual(Array.from(BYTES))
+  })
+  test('refuses other hosts (storage subdomain too), buckets, paths, protocols, ports, params', () => {
+    const base = 'zknyukkbtbcqgvkgjktb.supabase.co/storage/v1/object/upload/sign'
+    for (const url of [
+      `https://evil.example/storage/v1/object/upload/sign/support-shots-u/${P}?token=a`,
+      `https://zknyukkbtbcqgvkgjktb.storage.supabase.co/storage/v1/object/upload/sign/support-shots-u/${P}?token=a`,
+      `https://${base}.evil.example/support-shots-u/${P}?token=a`,
+      `http://${base}/support-shots-u/${P}?token=a`,
+      `https://zknyukkbtbcqgvkgjktb.supabase.co:444/storage/v1/object/upload/sign/support-shots-u/${P}?token=a`,
+      `https://u:p@${base}/support-shots-u/${P}?token=a`,
+      `https://${base}/support-shots-s/${P}?token=a`,
+      `https://${base}/muammo-shots-u/${P}?token=a`,
+      `https://${base}/support-shots-u/${P.replace('.jpg', '.png')}?token=a`,
+      `https://${base}/support-shots-u/../x/${P}?token=a`,
+      `https://${base}/support-shots-u/${P}`,
+      `https://${base}/support-shots-u/${P}?token=a&upsert=true`,
+      `https://${base}/support-shots-u/${P}?token=a#x`,
+      'https://zknyukkbtbcqgvkgjktb.supabase.co/functions/v1/support-chat',
+      'not a url', 42,
+    ]) {
+      expect(buildChatUpload({ url, bytes: BYTES }), String(url)).toEqual({ refuse: 'bad_url' })
+    }
+  })
+  test('refuses non-JPEG, non-bytes, empty and > 2 MB bodies', () => {
+    expect(buildChatUpload({ url: URL_OK, bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]) })).toEqual({ refuse: 'bad_image' })
+    expect(buildChatUpload({ url: URL_OK, bytes: 'data:image/jpeg;base64,/9j/' })).toEqual({ refuse: 'bad_image' })
+    expect(buildChatUpload({ url: URL_OK, bytes: [0xff, 0xd8, 0xff] })).toEqual({ refuse: 'bad_image' })
+    expect(buildChatUpload({ url: URL_OK, bytes: new Uint8Array(0) })).toEqual({ refuse: 'bad_image' })
+    const big = new Uint8Array(MAX_CHAT_IMG_BYTES + 1); big.set([0xff, 0xd8, 0xff])
+    expect(buildChatUpload({ url: URL_OK, bytes: big })).toEqual({ refuse: 'too_big' })
+    expect(buildChatUpload(null)).toEqual({ refuse: 'bad_args' })
+  })
+})
+
 describe('runRequest', () => {
   test('a refusal never reaches the network', async () => {
     const f = vi.fn()
@@ -114,14 +160,15 @@ describe('attachMsApi', () => {
     const h: Record<string, (e: unknown, a?: unknown) => Promise<unknown>> = {}
     return { h, ipc: { handle: (c: string, fn: (e: unknown, a?: unknown) => Promise<unknown>) => { h[c] = fn } } }
   }
-  test('only the three channels; a foreign sender is refused before anything runs', async () => {
+  test('only the four channels; a foreign sender is refused before anything runs', async () => {
     const { h, ipc } = fakeIpc()
     const own = { sender: { capturePage: vi.fn() } }
     attachMsApi(ipc as never, (e) => e === (own as never))
-    expect(Object.keys(h).sort()).toEqual(['ms:api', 'ms:capture', 'ms:shotUpload'])
+    expect(Object.keys(h).sort()).toEqual(['ms:api', 'ms:capture', 'ms:chatUpload', 'ms:shotUpload'])
     const other = { sender: { capturePage: vi.fn() } }
     expect(await h['ms:api'](other, { target: 'support-chat', body: {}, token: TOKEN })).toEqual({ status: 403, json: { ok: false, error: 'bad_sender' } })
     expect(await h['ms:shotUpload'](other, { url: SHOT_URL, dataUrl: JPEG })).toEqual({ status: 403, json: { ok: false, error: 'bad_sender' } })
+    expect(await h['ms:chatUpload'](other, { url: SHOT_URL, bytes: new Uint8Array([0xff, 0xd8, 0xff]) })).toEqual({ status: 403, json: { ok: false, error: 'bad_sender' } })
     expect(await h['ms:capture'](other)).toBeNull()
     expect(other.sender.capturePage).not.toHaveBeenCalled()
     expect(await h['ms:api'](own, { target: 'https://evil.example', body: {}, token: TOKEN })).toEqual({ status: 400, json: { ok: false, error: 'bad_target' } })

@@ -17,6 +17,11 @@
 //     muammo-report function itself returned; it must be https on the project
 //     host under /storage/v1/object/upload/sign/muammo-shots-…, body = a JPEG
 //     data URL ≤ 600 KB, method PUT. Anything else is refused.
+//   • Support-chat pictures (📎, 2026-12-26): the student's image upload URL
+//     that support-chat {action:'upload_url'} returned — https, exactly the
+//     project host, /storage/v1/object/upload/sign/support-shots-u/<yyyy>/<mm>/
+//     <uuid>/<uuid>.jpg, query = token only; body = JPEG bytes ≤ 2 MB (JPEG
+//     magic checked), method PUT. Anything else is refused.
 //   • The Authorization header is the user's own session access token, passed
 //     by the renderer per call (it must look like a JWT). Main never stores it,
 //     never logs it, and never falls back to the publishable key.
@@ -43,6 +48,8 @@ export type MsApiTarget = keyof typeof MS_API_TARGETS
 
 export const MAX_BODY_BYTES = 64 * 1024
 export const MAX_SHOT_BYTES = 600 * 1024
+/** support-chat's cap for a student picture (support-shots-u). */
+export const MAX_CHAT_IMG_BYTES = 2 * 1024 * 1024
 const TIMEOUT_MS = 20_000
 
 export interface MsApiResult { status: number; json: unknown }
@@ -53,6 +60,8 @@ const CLIENT_RE = /^desktop\/[0-9A-Za-z.+-]{1,24}\/[a-z_]{1,20}$/
  *  the project's storage subdomain. Nothing else. */
 const SHOT_HOSTS = [SB_HOST, 'zknyukkbtbcqgvkgjktb.storage.supabase.co']
 const SHOT_PATH_RE = /^\/storage\/v1\/object\/upload\/sign\/muammo-shots-[a-z]{1,4}\/[A-Za-z0-9/_.-]{1,300}$/
+/** support-chat's student bucket + its PATH rule (handler.ts), JPEG only. */
+const CHAT_PATH_RE = /^\/storage\/v1\/object\/upload\/sign\/support-shots-u\/\d{4}\/\d{2}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/
 
 export function isTarget(t: unknown): t is MsApiTarget {
   return typeof t === 'string' && Object.prototype.hasOwnProperty.call(MS_API_TARGETS, t)
@@ -96,6 +105,24 @@ export function buildShotUpload(args: unknown): BuiltRequest | { refuse: string 
   const bytes = Buffer.from(a.dataUrl.slice('data:image/jpeg;base64,'.length), 'base64')
   if (!bytes.length || bytes.length > MAX_SHOT_BYTES) return { refuse: 'too_big' }
   // JPEG magic (FF D8 FF): never forward anything else as an image.
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return { refuse: 'bad_image' }
+  return { url: u.href, init: { method: 'PUT', headers: { 'Content-Type': 'image/jpeg', 'x-upsert': 'false' }, body: new Uint8Array(bytes) } }
+}
+
+/** The 📎 picture PUT, only to the student upload URL support-chat handed out. */
+export function buildChatUpload(args: unknown): BuiltRequest | { refuse: string } {
+  if (!args || typeof args !== 'object') return { refuse: 'bad_args' }
+  const a = args as { url?: unknown; bytes?: unknown }
+  if (typeof a.url !== 'string' || a.url.length > 2048) return { refuse: 'bad_url' }
+  let u: URL
+  try { u = new URL(a.url) } catch { return { refuse: 'bad_url' } }
+  if (u.protocol !== 'https:' || u.hostname !== SB_HOST || u.port !== '' || u.username || u.password || u.hash) return { refuse: 'bad_url' }
+  if (!CHAT_PATH_RE.test(u.pathname)) return { refuse: 'bad_url' }
+  const keys = [...u.searchParams.keys()]
+  if (keys.length !== 1 || keys[0] !== 'token') return { refuse: 'bad_url' }
+  if (!(a.bytes instanceof Uint8Array)) return { refuse: 'bad_image' }
+  const bytes = a.bytes
+  if (!bytes.length || bytes.length > MAX_CHAT_IMG_BYTES) return { refuse: bytes.length ? 'too_big' : 'bad_image' }
   if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return { refuse: 'bad_image' }
   return { url: u.href, init: { method: 'PUT', headers: { 'Content-Type': 'image/jpeg', 'x-upsert': 'false' }, body: new Uint8Array(bytes) } }
 }
@@ -165,7 +192,7 @@ export function isRunnerSender<S extends { getURL(): string }>(
   }
 }
 
-/** Wire the three channels. `allowSender` keeps them to our own window. */
+/** Wire the four channels. `allowSender` keeps them to our own window. */
 export function attachMsApi(ipcMain: IpcMain, allowSender: (e: IpcMainInvokeEvent) => boolean): void {
   ipcMain.handle('ms:api', async (e, args: unknown): Promise<MsApiResult> => {
     if (!allowSender(e)) return { status: 403, json: { ok: false, error: 'bad_sender' } }
@@ -174,6 +201,10 @@ export function attachMsApi(ipcMain: IpcMain, allowSender: (e: IpcMainInvokeEven
   ipcMain.handle('ms:shotUpload', async (e, args: unknown): Promise<MsApiResult> => {
     if (!allowSender(e)) return { status: 403, json: { ok: false, error: 'bad_sender' } }
     return runRequest(buildShotUpload(args))
+  })
+  ipcMain.handle('ms:chatUpload', async (e, args: unknown): Promise<MsApiResult> => {
+    if (!allowSender(e)) return { status: 403, json: { ok: false, error: 'bad_sender' } }
+    return runRequest(buildChatUpload(args))
   })
   ipcMain.handle('ms:capture', async (e): Promise<string | null> => {
     if (!allowSender(e)) return null
