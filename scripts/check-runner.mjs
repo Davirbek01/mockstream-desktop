@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = 'a485a02'; // runner app-home-1222 (desktop 1.1.49 preview): skeleton loading on Home and Mocks (owner 2026-12-27) + everything in 1.1.48
+const REQUIRED = 'f94f062'; // runner app-home-1222 (desktop 1.1.50 preview): clean skeleton v2, Home revealed at once (owner 2026-12-27) + everything in 1.1.49
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
