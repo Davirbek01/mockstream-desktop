@@ -33,7 +33,7 @@ import { join } from 'node:path'
 export const CENTRE_NAMES: Record<string, string> = {
   mock_stream: 'Mock Stream',
   bek: 'Bekzods Multilevel',
-  record: 'Cambridge Innovation School',
+  record: 'Multilevel Record',
   niners: 'Niners Academy',
   global: 'Global Education LC',
   achievers: 'Achievers Academy',
