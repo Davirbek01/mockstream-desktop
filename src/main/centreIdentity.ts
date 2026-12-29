@@ -51,6 +51,7 @@ interface Stored {
 }
 
 let currentName = ''
+let currentId = ''
 let bootAumid = ''
 const listeners = new Set<(centreId: string, name: string) => void>()
 
@@ -58,6 +59,13 @@ const listeners = new Set<(centreId: string, name: string) => void>()
  *  once one is known, else '' so the caller keeps its build-time brand. */
 export function currentBrandName(): string {
   return currentName
+}
+
+/** The centre id the shell is wearing right now ('' = the build's own brand).
+ *  The tray reads it when it is created: the runner's first `applied` message
+ *  can arrive before the tray exists, so a listener alone would miss it. */
+export function currentCentreId(): string {
+  return currentId
 }
 
 /** Called whenever the worn centre changes (the tray rebuilds on it). */
@@ -106,14 +114,47 @@ function safeFileName(name: string): string {
   return name.replace(/[\\/:*?"<>|]/g, '').trim() || 'Mock Stream'
 }
 
+/** The Preview app installs beside production and is built with the SAME
+ *  Mock Stream flavor (same __BRAND_APP_ID__), so it must not share a single
+ *  AppUserModelID or shortcut file with it: both apps wrote
+ *  «Multilevel Record.lnk» with different ids, the last writer won, and the
+ *  other app's taskbar button fell back to the exe's mic icon. */
+function isPreviewApp(): boolean {
+  try {
+    return /preview/i.test(app.getName())
+  } catch {
+    return false
+  }
+}
+
+/** The installer's own app id: electron-builder.preview.yml gives the Preview
+ *  app `<id>.preview`, and its Start-menu shortcut carries that id. */
+function baseAumid(): string {
+  return isPreviewApp() ? `${__BRAND_APP_ID__}.preview` : __BRAND_APP_ID__
+}
+
 /** The AppUserModelID a centre's window, shortcuts and toasts share.
  *  Mock Stream keeps the plain app id, so the installer's own shortcut, its
  *  taskbar pin and its toasts all carry on untouched. */
-function aumidFor(centreId: string): string {
-  return centreId && centreId !== 'mock_stream'
-    ? `${__BRAND_APP_ID__}.${centreId}`
-    : __BRAND_APP_ID__
+export function aumidFor(centreId: string): string {
+  return centreId && centreId !== 'mock_stream' ? `${baseAumid()}.${centreId}` : baseAumid()
 }
+
+/** The shortcut file name: the centre's name, plus « Preview» in the Preview
+ *  app so it never overwrites the production app's shortcut. */
+export function shortcutFileFor(name: string): string {
+  return `${safeFileName(name)}${isPreviewApp() ? ' Preview' : ''}.lnk`
+}
+
+/** The shared (every-centre) build — the Mock Stream flavor, Preview included. */
+function isUnifiedBuild(): boolean {
+  return __BRAND_APP_ID__ === 'app.mockstream.desktop'
+}
+
+/** A fresh install of the shared build opens in Multilevel Record (runner
+ *  adoptDefaultCentre, owner 2026-12-29), so the shell wears it from the first
+ *  frame instead of the mic and a restart. */
+export const DEFAULT_CENTRE = 'record'
 
 /** The centre's icon as an image. null when the file is missing, so the caller
  *  keeps the build's own icon rather than showing nothing. */
@@ -132,12 +173,13 @@ export function centreIconImage(centreId: string): Electron.NativeImage | null {
  *  AppUserModelID and name, so the taskbar button, the toasts and the window
  *  are that centre's from the very first frame. Returns its icon, if any. */
 export function applyBootIdentity(): Electron.NativeImage | null {
-  const centreId = readState().centre || ''
+  const centreId = readState().centre || (isUnifiedBuild() ? DEFAULT_CENTRE : '')
   const name = CENTRE_NAMES[centreId]
   bootAumid = aumidFor(name ? centreId : '')
   app.setAppUserModelId(bootAumid)
   if (!name) return null
   currentName = name
+  currentId = centreId
   const img = centreIconImage(centreId)
   // macOS ignores BrowserWindow's `icon`; the Dock is where a running app's
   // icon lives, and it must be set on the way up or the app wears the shared
@@ -162,7 +204,7 @@ function syncShortcuts(centreId: string, name: string): void {
   const state = readState()
   const ico = join(iconDir(), `${centreId}.ico`)
   const own = centreId !== 'mock_stream'
-  const file = `${safeFileName(name)}.lnk`
+  const file = shortcutFileFor(name)
   const desktopLink = own ? join(app.getPath('desktop'), file) : ''
   const startLink = own
     ? join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', file)
@@ -172,7 +214,7 @@ function syncShortcuts(centreId: string, name: string): void {
     [state.shortcut, desktopLink],
     [state.startMenu, startLink],
   ]) {
-    if (old && old !== next) {
+    if (old && old !== next && ownsShortcut(old)) {
       try {
         rmSync(old, { force: true })
       } catch {
@@ -199,6 +241,8 @@ function syncShortcuts(centreId: string, name: string): void {
     [startLink, 'startMenu'],
   ] as const) {
     try {
+      // 'create' overwrites a file that is already there (an older build's, or
+      // one the other app wrote under the same name before names were split).
       shell.writeShortcutLink(path, 'create', options)
       written[key] = path
     } catch {
@@ -209,6 +253,39 @@ function syncShortcuts(centreId: string, name: string): void {
   writeState(written)
 }
 
+/** Windows paths compare without regard to case. */
+function samePath(a: string | undefined, b: string): boolean {
+  return !!a && a.toLowerCase() === b.toLowerCase()
+}
+
+/** Only take back a shortcut that still launches THIS exe: before the Preview
+ *  app had its own names, it and production wrote the same file, and removing
+ *  it would strip the other app's taskbar icon. */
+function ownsShortcut(path: string): boolean {
+  try {
+    if (!existsSync(path)) return false
+    return samePath(shell.readShortcutLink(path).target, process.execPath)
+  } catch {
+    return false
+  }
+}
+
+/** True when this centre's Start-menu shortcut exists and carries its id. */
+function shortcutHealthy(centreId: string, name: string): boolean {
+  if (centreId === 'mock_stream') return true // the installer's own shortcut
+  const state = readState()
+  const expected = join(
+    app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', shortcutFileFor(name),
+  )
+  if (state.startMenu !== expected || !existsSync(expected)) return false
+  try {
+    const link = shell.readShortcutLink(expected)
+    return link.appUserModelId === aumidFor(centreId) && samePath(link.target, process.execPath)
+  } catch {
+    return false
+  }
+}
+
 /** Wear a centre: window title, window icon, Dock icon, and — only when the
  *  student has just PICKED it — the shortcuts. Returns true when the identity
  *  changed in a way only a restart can finish (the AppUserModelID). */
@@ -216,6 +293,7 @@ export function applyCentre(win: BrowserWindow | null, centreId: string, picked:
   const name = CENTRE_NAMES[centreId]
   if (!name) return false // unknown id: ignore rather than half-apply it
   currentName = name
+  currentId = centreId
 
   try {
     if (win && !win.isDestroyed()) win.setTitle(name)
@@ -231,6 +309,23 @@ export function applyCentre(win: BrowserWindow | null, centreId: string, picked:
     } catch {
       /* ignore */
     }
+  }
+
+  if (!picked && process.platform === 'win32' && app.isPackaged) {
+    // Every launch: repair the Start-menu shortcut Windows reads for this
+    // AppUserModelID's taskbar icon if it is missing or carries another id
+    // (deleted by hand, overwritten by the other install, written by an older
+    // build). Without it the taskbar shows the exe's mic.
+    if (centreId === readState().centre && !shortcutHealthy(centreId, name)) {
+      syncShortcuts(centreId, name)
+    }
+  }
+
+  if (!picked && !readState().centre) {
+    // Nothing stored yet (an upgrade from a build before centres, or the fresh
+    // default): remember what the runner wears so the next boot adopts its id.
+    if (process.platform === 'win32' && app.isPackaged) syncShortcuts(centreId, name)
+    else writeState({ ...readState(), centre: centreId })
   }
 
   if (picked) {

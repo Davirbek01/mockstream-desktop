@@ -15,6 +15,7 @@ import {
   applyBootIdentity,
   attachCentreIdentity,
   centreIconImage,
+  currentCentreId,
   currentBrandName,
   onCentreChange,
 } from './centreIdentity'
@@ -161,6 +162,14 @@ async function createWindow(): Promise<BrowserWindow> {
       handleDeepLink(url)
       return { action: 'deny' }
     }
+    // Telegram links (Help & support, the admin chat's Telegram line, a
+    // centre's contact) belong in the Telegram app / the system browser, not
+    // a chromeless Electron window showing t.me's web page. Never while an
+    // exam is locked down.
+    if (isTelegramLink(url)) {
+      if (!lockdownController?.active) void shell.openExternal(url).catch(() => {})
+      return { action: 'deny' }
+    }
     return { action: 'allow' }
   })
 
@@ -253,6 +262,20 @@ function handleDeepLink(url: string | undefined | null): void {
   }
 }
 
+/** t.me / telegram.me (https) and tg: links — handed to the OS, never opened
+ *  in an app window. */
+function isTelegramLink(url: string): boolean {
+  try {
+    const u = new URL(url)
+    if (u.protocol === 'tg:') return true
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return false
+    const host = u.hostname.toLowerCase()
+    return host === 't.me' || host === 'telegram.me' || host.endsWith('.t.me')
+  } catch {
+    return false
+  }
+}
+
 /** Reveal + focus the main window from the tray / a notification click. */
 function showMainWindow(): void {
   if (!mainWindow || mainWindow.isDestroyed()) return
@@ -301,7 +324,12 @@ function createTray(): void {
   const icon = nativeImage.createFromDataURL(
     TRAY_BY_PROTOCOL[__BRAND_PROTOCOL__] || TRAY_ICON_DATA_URL
   )
-  tray = new Tray(icon)
+  // The shared build wears the picked centre from boot (applyBootIdentity), and
+  // the runner's first `applied` message usually lands while createWindow is
+  // still awaiting loadURL — before the listener below exists. Start from the
+  // centre already worn so the tray is never stuck on the mic.
+  const worn = currentCentreId() ? centreIconImage(currentCentreId()) : null
+  tray = new Tray(worn ? worn.resize({ width: 16, height: 16 }) : icon)
   applyTrayBrand(currentBrandName() || BRAND_NAME)
   tray.on('click', () => showMainWindow())
   tray.on('double-click', () => showMainWindow())
