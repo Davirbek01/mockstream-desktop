@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = '11949c0'; // runner app-home-1222 (desktop 1.1.52 preview): Library book list (8 books) + Record logo = web framing (owner 2026-12-27)
+const REQUIRED = '1890fef'; // runner app-home-1222 (desktop 1.1.53 preview): fresh install opens in Multilevel Record, no centre picker (owner 2026-12-29)
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
