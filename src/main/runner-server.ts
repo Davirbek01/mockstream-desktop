@@ -16,6 +16,12 @@ import { promisify } from 'node:util'
  *  across launches (persisting localStorage: session / unlock code / guest). */
 export const RUNNER_PORT = 17353
 
+/** The Preview build's own fixed port. It shares a machine with the production app
+ *  (both run at once on testers' PCs); on the same port the second one fell back to
+ *  an ephemeral port every launch, i.e. a new origin with empty localStorage: no
+ *  sign-in, no centre choice, the welcome tour again (2026-12-29). */
+export const PREVIEW_RUNNER_PORT = 17354
+
 const readFile = promisify(fs.readFile)
 const stat = promisify(fs.stat)
 
@@ -76,7 +82,7 @@ function requestToRelPath(url: string): string {
  * Start a static file server for `dir` on 127.0.0.1 with an ephemeral port.
  * Resolves to the base URL, e.g. `http://127.0.0.1:54213/`.
  */
-export function startRunnerServer(dir: string): Promise<string> {
+export function startRunnerServer(dir: string, port: number = RUNNER_PORT): Promise<string> {
   const root = path.resolve(dir)
   const indexPath = path.join(root, 'index.html')
 
@@ -153,6 +159,6 @@ export function startRunnerServer(dir: string): Promise<string> {
       reject(err)
     }
     server.on('error', onError)
-    server.listen(RUNNER_PORT, '127.0.0.1', onListening)
+    server.listen(port, '127.0.0.1', onListening)
   })
 }

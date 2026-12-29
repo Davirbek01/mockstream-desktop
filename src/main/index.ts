@@ -2,7 +2,7 @@ import { app, BrowserWindow, ipcMain, net, session, shell, Tray, Menu, nativeIma
 import { join, resolve as resolvePath } from 'node:path'
 import { resolveRunnerTarget } from './runner-target'
 import { loadRunnerConfig } from './config'
-import { startRunnerServer } from './runner-server'
+import { PREVIEW_RUNNER_PORT, RUNNER_PORT, startRunnerServer } from './runner-server'
 import { extractTgAuthPayload, deepLinkArg } from './deeplink'
 import { attachLockdown, isExamPath } from './lockdown'
 import { attachOffsiteBack } from './offsiteBack'
@@ -209,7 +209,8 @@ async function createWindow(): Promise<BrowserWindow> {
     // Serve the bundled runner SPA from a local http server so BrowserRouter
     // (history routing) works — file:// would break deep links/refresh.
     try {
-      const baseUrl = await startRunnerServer(target.target)
+      const isPreviewApp = /preview/i.test(app.getName())
+      const baseUrl = await startRunnerServer(target.target, isPreviewApp ? PREVIEW_RUNNER_PORT : RUNNER_PORT)
       currentRunnerBaseUrl = baseUrl
       armFallback()
       await win.loadURL(baseUrl)
