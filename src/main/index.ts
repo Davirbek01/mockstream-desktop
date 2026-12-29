@@ -384,6 +384,41 @@ attachMsApi(ipcMain, (e) => isRunnerSender(e, currentRunnerBaseUrl, (sender) => 
   return !!w && !w.isDestroyed() && w === runnerWindow
 }))
 
+// Sign-out: the centre websites framed inside the app (Cambridge exam pages,
+// Speaking Plus, battles) keep their own localStorage — the signed-in profile
+// («Candidate: …»), unfinished tests and their timers. The runner cannot reach
+// another origin's storage, so on sign-out it asks for it here and the next
+// account starts clean. A fixed list of our own sites; 'origin-in-all-contexts'
+// also reaches the copies Chromium keeps for those sites as embedded iframes.
+const CENTRE_SITE_ORIGINS = [
+  'https://mock-stream.com',
+  'https://bekzodturgunovkx.com',
+  'https://ninersacademy.com',
+  'https://asrolingo.com',
+  'https://muzaffarsenglish.com',
+  'https://achieversmocks.com',
+  'https://multilevelrecord.com',
+  'https://multilevelmax.com',
+].flatMap((o) => [o, o.replace('https://', 'https://www.')])
+
+ipcMain.handle('app:clearSiteStorage', async (e): Promise<boolean> => {
+  const ok = isRunnerSender(e, currentRunnerBaseUrl, (sender) => {
+    const w = BrowserWindow.fromWebContents(sender)
+    return !!w && !w.isDestroyed() && w === runnerWindow
+  })
+  if (!ok) return false
+  try {
+    await session.defaultSession.clearData({
+      dataTypes: ['localStorage', 'indexedDB'],
+      origins: CENTRE_SITE_ORIGINS,
+      originMatchingMode: 'origin-in-all-contexts',
+    })
+    return true
+  } catch {
+    return false
+  }
+})
+
 // Hand a link to the OS browser. setWindowOpenHandler allows window.open, which
 // Electron answers with a bare BrowserWindow — no toolbar, no way back — so the
 // runner's outbound links (the Telegram connect ticket, support, terms) used to

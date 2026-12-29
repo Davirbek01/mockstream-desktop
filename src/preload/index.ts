@@ -27,6 +27,9 @@ contextBridge.exposeInMainWorld('desktop', {
    *  window. Resolves false when the link was refused (not https, or an exam is
    *  active) so the caller can say so rather than look broken. */
   openExternal: (url: string): Promise<boolean> => ipcRenderer.invoke('app:openExternal', url),
+  /** Sign-out: wipe the localStorage of our centre websites framed in the app
+   *  (Cambridge pages keep the last account's name, tests and timers). */
+  clearSiteStorage: (): Promise<boolean> => ipcRenderer.invoke('app:clearSiteStorage'),
 
   // --- Native OS notifications -------------------------------------------
   /** Fire a native desktop notification. The main process shows an Electron
