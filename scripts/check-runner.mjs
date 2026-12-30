@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = '7c538aa'; // runner app-home-1222 (desktop 1.1.57 preview): Full|Part toggle, Speaking Muammo throughout, cue-card bullets, srv retry, trial card, certificate names, IELTS part labels, word goals, dark fixes, unanswered confirm
+const REQUIRED = 'c275779'; // runner app-home-1222 (desktop 1.1.58 preview): IELTS W/S part-based, German/Turkish Speaking+Writing, in-page exam dialogs
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
