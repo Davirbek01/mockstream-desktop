@@ -1,10 +1,11 @@
-import { app, BrowserWindow, ipcMain, net, session, shell, Tray, Menu, nativeImage } from 'electron'
+import { app, BrowserWindow, ipcMain, net, session, shell, Tray, Menu, nativeImage, systemPreferences, nativeTheme } from 'electron'
 import { join, resolve as resolvePath } from 'node:path'
 import { resolveRunnerTarget } from './runner-target'
 import { loadRunnerConfig } from './config'
 import { PREVIEW_RUNNER_PORT, RUNNER_PORT, startRunnerServer } from './runner-server'
 import { extractTgAuthPayload, deepLinkArg } from './deeplink'
 import { attachLockdown, isExamPath } from './lockdown'
+import { duringOsPrompt } from './osPrompt'
 import { attachOffsiteBack } from './offsiteBack'
 import { attachNotifications, type NotificationsController } from './notifications'
 import { attachAutoUpdater } from './updater'
@@ -481,10 +482,27 @@ if (!gotTheLock) {
     // appId and the installer's own shortcut; with one, it is that centre's id
     // and the shortcut the app wrote for it.
     bootIcon = applyBootIdentity()
+    // The app opens LIGHT whatever the computer says (owner 2026-12-30); its own
+    // dark mode is the runner's Settings switch (data-theme). Pinning Chromium's
+    // prefers-color-scheme to light keeps every page — vendored web views
+    // (writing prep), the exam lock card, the library — on the app's theme.
+    nativeTheme.themeSource = 'light'
     // Grant the microphone to the bundled runner so the Speaking exam can record
     // (Electron denies media by default). The runner is our own bundled origin.
     session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => {
-      cb(permission === 'media' || permission === 'audioCapture')
+      const media = permission === 'media' || permission === 'audioCapture'
+      if (!media) { cb(false); return }
+      // macOS: the first request opens the system «Allow … microphone?» dialog,
+      // which takes focus from the kiosk. Ask through systemPreferences inside
+      // duringOsPrompt so lockdown does not record it as leaving the exam
+      // (Mac QA 1.1.54: every new Mac user got a violation before Speaking).
+      if (process.platform === 'darwin'
+        && systemPreferences.getMediaAccessStatus('microphone') === 'not-determined') {
+        duringOsPrompt(() => systemPreferences.askForMediaAccess('microphone'))
+          .then(() => cb(true), () => cb(true))
+        return
+      }
+      cb(true)
     })
     mainWindow = await createWindow()
     // Keep running in the system tray after the window is closed, and launch at

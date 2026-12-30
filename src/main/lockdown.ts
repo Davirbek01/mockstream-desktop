@@ -26,6 +26,7 @@
 // the rest of main can stay slim and testable.
 // ============================================================================
 import type { BrowserWindow, IpcMain, IpcMainEvent } from 'electron'
+import { osPromptActive } from './osPrompt'
 
 const EXAM_SKILLS = ['reading', 'listening', 'writing', 'speaking'] as const
 
@@ -172,6 +173,8 @@ export function attachLockdown(
   // --- Focus-loss detection + flag -----------------------------------------
   win.on('blur', () => {
     if (!active) return
+    // An OS permission prompt (macOS microphone) is not leaving the exam.
+    if (osPromptActive()) return
     leftDuringExam = true
     focusLossCount += 1
     // Keep the renderer's count fresh even before focus returns.

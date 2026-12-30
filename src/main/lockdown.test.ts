@@ -259,3 +259,25 @@ test('a fresh page load gets the current lockdown state pushed (badge matches ki
   wc.emit('did-finish-load')
   expect(sent).toEqual([{ active: true, focusLossCount: 0 }])
 })
+
+// --- OS permission prompt (macOS microphone, 1.1.56) ------------------------
+
+test('a blur while an OS permission prompt is open is not counted as leaving', async () => {
+  const { duringOsPrompt, resetOsPrompt } = await import('./osPrompt')
+  resetOsPrompt()
+  const url = { current: 'http://127.0.0.1:5123/speaking/103' }
+  const { win, ipc } = fakeWindow(url)
+  const c = attachLockdown(win as never, ipc as never, { engageWindow: () => {}, releaseWindow: () => {} })
+  c.handleNavigation(url.current)
+  let close!: () => void
+  const prompt = duringOsPrompt(() => new Promise<void>((r) => { close = r }))
+  win.emit('blur')
+  win.emit('focus')
+  close()
+  await prompt
+  win.emit('blur') // within the grace right after the prompt closes
+  expect(c.focusLossCount).toBe(0)
+  resetOsPrompt()
+  win.emit('blur') // a real leave afterwards still counts
+  expect(c.focusLossCount).toBe(1)
+})
