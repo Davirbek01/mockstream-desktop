@@ -172,7 +172,34 @@ export function centreIconImage(centreId: string): Electron.NativeImage | null {
 /** Called once before the first window is created: adopt the stored centre's
  *  AppUserModelID and name, so the taskbar button, the toasts and the window
  *  are that centre's from the very first frame. Returns its icon, if any. */
+/** The installer's own shortcuts («Mock Stream Preview.lnk» on the desktop and
+ *  in the Start menu) must keep the BASE AppUserModelID. Windows QA 1.1.58 found
+ *  the Start-menu one carrying the Record id with the exe's own (Mock Stream)
+ *  icon: two shortcuts then claimed `…preview.record` and Windows took the
+ *  generic one, so the taskbar showed the Mock Stream logo for Record. Put the
+ *  base id back on any installer shortcut of this exe that carries another. */
+function repairInstallerShortcuts(): void {
+  if (process.platform !== 'win32' || !app.isPackaged) return
+  const file = `${isPreviewApp() ? 'Mock Stream Preview' : 'Mock Stream'}.lnk`
+  const paths = [
+    join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', file),
+    join(app.getPath('desktop'), file),
+  ]
+  for (const path of paths) {
+    try {
+      if (!existsSync(path)) continue
+      const link = shell.readShortcutLink(path)
+      if (!samePath(link.target, process.execPath)) continue
+      if (link.appUserModelId === baseAumid()) continue
+      shell.writeShortcutLink(path, 'update', { appUserModelId: baseAumid() })
+    } catch {
+      /* a locked or redirected profile: the centre's own shortcut still works */
+    }
+  }
+}
+
 export function applyBootIdentity(): Electron.NativeImage | null {
+  repairInstallerShortcuts()
   const centreId = readState().centre || (isUnifiedBuild() ? DEFAULT_CENTRE : '')
   const name = CENTRE_NAMES[centreId]
   bootAumid = aumidFor(name ? centreId : '')
