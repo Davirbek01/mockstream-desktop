@@ -7,6 +7,7 @@ import { extractTgAuthPayload, deepLinkArg } from './deeplink'
 import { attachLockdown, isExamPath } from './lockdown'
 import { duringOsPrompt } from './osPrompt'
 import { attachOffsiteBack } from './offsiteBack'
+import { attachFrameExit } from './frameExit'
 import { attachNotifications, type NotificationsController } from './notifications'
 import { attachAutoUpdater } from './updater'
 import { attachMigration } from './migrate'
@@ -177,6 +178,10 @@ async function createWindow(): Promise<BrowserWindow> {
   // Google / Telegram sign-in take the whole window off the runner, and there is
   // no toolbar: draw a "← Orqaga" button (plus Esc / Alt+←) on those pages.
   attachOffsiteBack(win, () => currentRunnerBaseUrl)
+
+  // A framed site page (Speaking Plus …) leaving for the site's home goes back
+  // into the app at once instead of drawing the website inside it.
+  attachFrameExit(win)
 
   // Native notifications: new-published-mock toasts (renderer-driven) + a gentle
   // practice reminder. Reuses the lockdown controller's exam-active state to
