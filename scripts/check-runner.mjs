@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = '7074941'; // runner app-home-1222 (desktop 1.1.63 preview): start-card View result in-app for website-stored reports, framed print() → in-app PDF
+const REQUIRED = '7074941'; // runner prod-1231 = app-home-1222 7074941 (desktop 1.1.64 production = tested 1.1.63 preview): ff over plan-2-apps-bundle e798a2a
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
