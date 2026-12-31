@@ -13,6 +13,7 @@ import { attachAutoUpdater } from './updater'
 import { attachMigration } from './migrate'
 import { getMachineId } from './machineId'
 import { attachMsApi, isRunnerSender } from './msApi'
+import { attachPdf } from './pdf'
 import {
   applyBootIdentity,
   attachCentreIdentity,
@@ -90,7 +91,10 @@ async function createWindow(): Promise<BrowserWindow> {
       nodeIntegration: false,
       // Keep renderer timers (the notification poll) running while the window is
       // hidden/minimized to the tray, so broadcasts still surface in the bg.
-      backgroundThrottling: false
+      backgroundThrottling: false,
+      // Chromium's PDF viewer for the runner's in-app PDF screen (an <iframe>
+      // of the PDF) — without it the PDF only downloads (Windows QA r5 #2).
+      plugins: true
     }
   }))
 
@@ -386,6 +390,13 @@ ipcMain.handle('net:fetchText', async (_e, url: unknown): Promise<string | null>
 // runner's own origin (not a sign-in page the window was sent to, not a
 // window.open child, not an iframe). See main/msApi.ts.
 attachMsApi(ipcMain, (e) => isRunnerSender(e, currentRunnerBaseUrl, (sender) => {
+  const w = BrowserWindow.fromWebContents(sender)
+  return !!w && !w.isDestroyed() && w === runnerWindow
+}))
+
+// 📄 PDF without the system Print dialog: the runner gets the bytes and shows
+// them in its own PDF screen (main/pdf.ts). Same sender rule as above.
+attachPdf(ipcMain, (e) => isRunnerSender(e, currentRunnerBaseUrl, (sender) => {
   const w = BrowserWindow.fromWebContents(sender)
   return !!w && !w.isDestroyed() && w === runnerWindow
 }))

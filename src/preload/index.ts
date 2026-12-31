@@ -129,6 +129,16 @@ contextBridge.exposeInMainWorld('desktop', {
     return ipcRenderer.invoke('ms:capture')
   },
 
+  // --- 📄 PDF without the Print dialog (main/pdf.ts) ----------------------
+  /** This page as a PDF (print media), or null. */
+  pdfFromPage(): Promise<Uint8Array | null> {
+    return ipcRenderer.invoke('pdf:page')
+  },
+  /** A printable HTML sheet as a PDF (rendered with JavaScript off), or null. */
+  pdfFromHtml(html: string): Promise<Uint8Array | null> {
+    return ipcRenderer.invoke('pdf:html', html)
+  },
+
   // --- Auto-update bridge ------------------------------------------------
   /** Subscribe to "a new version finished downloading and is ready to install".
    *  The runner shows an "Update ready — Restart to update" banner. Returns an
