@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = 'c275779'; // runner app-home-1222 (desktop 1.1.58 preview): IELTS W/S part-based, German/Turkish Speaking+Writing, in-page exam dialogs
+const REQUIRED = '92dcb08'; // runner app-home-1222 (desktop 1.1.59 preview): Listening autostart, part panel ★ after reload + retry, DE/TR labels + mic sentence, PDF menu portal, AI-note strip, srv retry
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
