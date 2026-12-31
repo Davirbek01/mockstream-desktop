@@ -14,6 +14,7 @@ import { attachMigration } from './migrate'
 import { getMachineId } from './machineId'
 import { attachMsApi, isRunnerSender } from './msApi'
 import { attachPdf } from './pdf'
+import { attachFramePrint } from './framePrint'
 import {
   applyBootIdentity,
   attachCentreIdentity,
@@ -186,6 +187,10 @@ async function createWindow(): Promise<BrowserWindow> {
   // A framed site page (Speaking Plus …) leaving for the site's home goes back
   // into the app at once instead of drawing the website inside it.
   attachFrameExit(win)
+
+  // A framed page's print() becomes a message to the runner (in-app PDF screen)
+  // instead of the native Print dialog that blocked Quit on macOS (Mac QA r6 #2e).
+  attachFramePrint(win)
 
   // Native notifications: new-published-mock toasts (renderer-driven) + a gentle
   // practice reminder. Reuses the lockdown controller's exam-active state to
