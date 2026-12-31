@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = 'f0a0663'; // runner app-home-1222 (desktop 1.1.60 preview): Listening autostart retries, design audit fixes, unneeded texts removed
+const REQUIRED = 'b543d3d'; // runner app-home-1222 (desktop 1.1.61 preview): silent Listening fix, in-app PDF, dark results, reopened results, Tuzatilgan regression fix, practice drafts
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
