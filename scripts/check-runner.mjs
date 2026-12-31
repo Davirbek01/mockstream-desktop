@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = '2c8f37a'; // runner app-home-1222 (desktop 1.1.62 preview): next Listening part starts when the sounding one ends, Tuzatilgan keeps the student's words, reopened report full size, PDF title
+const REQUIRED = '7074941'; // runner app-home-1222 (desktop 1.1.63 preview): start-card View result in-app for website-stored reports, framed print() → in-app PDF
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
