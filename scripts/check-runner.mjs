@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = '69d882f'; // runner lib-dyn-0101 69d882f (desktop 1.1.65): Library shelf from /library/shelf.json + skeleton, CEFR Speaking/Writing headers without «· Deutsch»; ff over plan-2-apps-bundle 7074941
+const REQUIRED = 'cdb21ab'; // runner feat/writing-word-limit-0102 cdb21ab (desktop 1.1.66): Writing word limit — recommended minimums, one «Ba’zi javoblar qisqa» question, never refuse submit; ff over plan-2-apps-bundle 69d882f
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
