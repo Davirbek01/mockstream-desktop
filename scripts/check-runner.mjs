@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const REQUIRED = 'cdb21ab'; // runner feat/writing-word-limit-0102 cdb21ab (desktop 1.1.66): Writing word limit — recommended minimums, one «Ba’zi javoblar qisqa» question, never refuse submit; ff over plan-2-apps-bundle 69d882f
+const REQUIRED = 'eedd54e'; // runner expl-key-0102 eedd54e (desktop 1.1.67): per-question explanations stored under "q1" keys show in the result list; ff over plan-2-apps-bundle cdb21ab
 const FORBIDDEN_BRANCHES = ['speaking-web-proto'];
 // Branch tips already released in the app (merged on purpose, 1.1.11).
 const RELEASED_TIPS = { 'speaking-web-proto': '57fee5b' };
